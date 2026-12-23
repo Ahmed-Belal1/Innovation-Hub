@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, matchPath, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Link, matchPath, Navigate, NavLink, useBlocker, useLocation, useNavigate } from 'react-router-dom'
 import {
   Check, ChevronDown, ChevronRight, ClipboardCheck, FlaskConical, LayoutDashboard,
   Lightbulb, Menu, PanelLeft, RotateCw, SquarePen, Target, X,
 } from 'lucide-react'
 import { loadWorkspace, type Key, type Persona, type Workspace } from './api'
-import { Dashboard, Placeholder, type Module } from './pages'
+import { Dashboard, Management } from './pages'
+import { Challenges, ChallengeDetail } from './Challenges'
+import { IdeaDetail } from './IdeaDetail'
+import { Explore } from './Explore'
+import { Submit } from './Submit'
+import { LeaveGuard } from './shared'
 
 const pages = [
   { path: '/', title: 'Dashboard', icon: LayoutDashboard },
@@ -16,7 +21,7 @@ const pages = [
   { path: '/submit', title: 'Submit Idea', icon: SquarePen, module: 'submit' },
   { path: '/manage', title: 'Innovation Management', icon: ClipboardCheck, module: 'manage', role: 'manager' },
   { path: '/manage/:id', title: 'Proposal review', module: 'review', role: 'manager' },
-] as const satisfies { path: string; title: string; icon?: typeof Target; module?: Module; role?: 'manager' }[]
+] as const
 
 function Sidebar({ role, close }: { role: Key; close?: () => void }) {
   return <>
@@ -32,7 +37,7 @@ function Sidebar({ role, close }: { role: Key; close?: () => void }) {
         if (!('icon' in page) || ('role' in page && page.role !== role)) return null
         const Icon = page.icon
         return <NavLink onClick={close} key={page.path} to={page.path} title={page.title}>
-          <Icon size={19}/><span>{page.title}</span>
+          <Icon size={19}/><span>{page.path === '/manage' ? 'Manage Innovation' : page.title}</span>
         </NavLink>
       })}
     </nav>
@@ -115,6 +120,18 @@ function Shell({ data, change }: { data: Workspace; change: (key: Key) => void }
     window.scrollTo(0, 0)
   }, [page, location.pathname])
   if (!page || ('role' in page && page.role !== role)) return <Navigate to="/" replace/>
+  const id = matchPath(page.path, location.pathname)?.params.id || ''
+  function renderPage(route: typeof pages[number]) {
+    if (!('module' in route)) return <Dashboard data={data}/>
+    switch (route.module) {
+      case 'ideas': return <Explore data={data}/>
+      case 'idea': return <IdeaDetail key={id} persona={role} id={id}/>
+      case 'challenges': return <Challenges persona={role}/>
+      case 'challenge': return <ChallengeDetail key={id} persona={role} id={id}/>
+      case 'submit': return <Submit key={location.search} data={data}/>
+      default: return <Management title={route.title} data={data}/>
+    }
+  }
   return <div className={'shell' + (collapsed ? ' collapsed' : '')}>
     <a className="skip" href="#content">Skip to content</a>
     <aside className="rail"><Sidebar role={role}/></aside>
@@ -140,8 +157,7 @@ function Shell({ data, change }: { data: Workspace; change: (key: Key) => void }
         {!connected && <p className="offline-message" role="alert">
           The local API is offline. Showing the last loaded preview.
         </p>}
-        {'module' in page ? <Placeholder module={page.module} title={page.title} data={data}/>
-          : <Dashboard data={data}/>}
+        {renderPage(page)}
       </main>
     </div>
   </div>
@@ -153,6 +169,13 @@ export function App() {
   const [failed, setFailed] = useState(false)
   const [attempt, retry] = useState(0)
   const navigate = useNavigate()
+  const guard = useRef<() => boolean>(() => true)
+  const blocker = useBlocker(({currentLocation, nextLocation}) =>
+    (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search)
+    && !guard.current())
+  useEffect(() => {
+    if (blocker.state === 'blocked') blocker.reset()
+  }, [blocker])
   useEffect(() => {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 7000)
@@ -165,14 +188,17 @@ export function App() {
   }, [key, attempt])
 
   function change(next: Key) {
-    if (key === next) return
+    if (key === next || !guard.current()) return
+    guard.current = () => true
     sessionStorage.setItem('persona', next)
     setData(undefined)
     setKey(next)
     navigate('/', { replace: true })
   }
 
-  if (data && data.active.key === key) return <Shell data={data} change={change}/>
+  if (data && data.active.key === key) return <LeaveGuard.Provider value={guard}>
+    <Shell data={data} change={change}/>
+  </LeaveGuard.Provider>
   return <div className="grid min-h-screen place-items-center p-6">
     <section className="panel placeholder" role="status">
       <img src="/mark.svg" width={38} height={38} alt=""/>

@@ -69,6 +69,21 @@ class FoundationTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT count(*) FROM votes v JOIN ideas i ON v.idea_id=i.id "
                                          "WHERE v.user_id=i.author_id").fetchone()[0], 0)
 
+    def test_other_category_upgrade_preserves_existing_records(self):
+        # Recreate the populated version 1 database, including a post-seed edit.
+        with self.db:
+            self.db.execute("DELETE FROM categories WHERE name='Other'")
+            self.db.execute("UPDATE ideas SET title='Existing local proposal' WHERE id=1")
+            self.db.execute("PRAGMA user_version = 1")
+        before = list(self.db.iterdump())
+        initialize(self.path)
+        initialize(self.path)
+        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone()[0], 2)
+        after = list(self.db.iterdump())
+        after.remove('INSERT INTO "categories" VALUES(8,\'Other\');')
+        self.assertEqual(after, before)
+        self.assertEqual(verify(self.db)["categories"], 8)
+
     def test_idea_lifecycles(self):
         for idea in self.db.execute("SELECT * FROM ideas"):
             args = (idea["id"],)
@@ -123,7 +138,7 @@ class FoundationTests(unittest.TestCase):
             self.assertEqual(request(base, "/bootstrap", "unknown")[0], 403)
             self.assertEqual(request(base, "/management/preview", "manager"), (200, {"evaluations": 12}))
             self.assertEqual(request(base, "/preview", method="POST")[0], 405)
-            self.assertEqual(request(base, "/ideas")[0], 404)
+            self.assertEqual(request(base, "/ideas")[0], 200)
             for route in ("/bootstrap", "/preview", "/health"):
                 body = json.dumps(request(base, route)[1])
                 for field in ("private_note", "rationale", "submission_token", "GROQ_API_KEY", "pilot_test"):

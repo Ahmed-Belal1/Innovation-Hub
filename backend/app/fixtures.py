@@ -4,7 +4,7 @@ from dataclasses import dataclass
 DEPARTMENTS = ("Quality", "Manufacturing", "Engineering", "Field Service",
                "Customer Operations", "Sustainability")
 CATEGORIES = ("Smart metering", "Digital grid", "Manufacturing and quality", "Process automation",
-              "Sustainability", "Customer experience", "New products and services")
+              "Sustainability", "Customer experience", "New products and services", "Other")
 AUTHORS = ("Salma Hassan", "Youssef Adel", "Dina Fawzy", "Ahmed Mostafa",
            "Mariam Khalil", "Karim Ashraf", "Nour Hassan", "Tarek Samir",
            "Hana Zaki", "Adam Omar", "Laila Amin", "Amr Sherif")

@@ -4,7 +4,7 @@
 
 Prepared for the Iskraemeco Business Innovation Solutions interview · 22 December 2026
 
-**Approved with amendments. Phase 2 only is authorized.**
+**Phases 1 and 2 are approved. Phase 3 is authorized for contribution and collaboration only.**
 
 Prioritize a polished, accessible interface and a reliable interview walkthrough over enterprise infrastructure. Review the live UI at 1366 x 768 at every presentation milestone. Keep the system small enough to restart and recover on one laptop.
 
@@ -49,7 +49,7 @@ Build a local demonstration in which an employee identifies a gap in an existing
 
 Provide a clearly marked **Demo role** selector in the header. Use two fixed fictional people, Salma Hassan (Employee, Quality) and Omar Nabil (Innovation Manager). Store only the persona selector for this tab. Resolve the matching seeded identity on the server for every request. Never accept an author, reviewer, vote owner or role in a write body.
 
-**Authorization matrix** — Innovation Managers inherit all Employee permissions. These are product requirements. Phase 2 implements only the read-only shell, preview endpoints and navigation checks.
+**Authorization matrix** - Innovation Managers inherit all Employee permissions. Phase 3 includes the shared contribution workflows for both personas. Management remains a restricted preview. AI and management actions below describe future phases.
 
 | Action | Employee | Innovation Manager |
 |---|---|---|
@@ -72,7 +72,8 @@ Switching persona clears private data, previous requests and cached views. Confi
 
 - Require a title (5–120 characters), problem or opportunity (10–1,000), proposed solution (10–1,500), expected benefits (10–800), department and category. Trim whitespace in both UI and API. Users can describe a benefit qualitatively.
 - Default department from the active author and let them select another participating department. Challenge selection is optional. Prefill its category as a suggestion. Group reports by the submitted department regardless of author.
-- Offer **Suggest category** and **Find related ideas** explicitly. Show a short reason, the suggested category and an **Apply** action. Never overwrite the user's choice automatically. Clear obsolete suggestions when text changes.
+- Include **Other** as the eighth category for ideas outside the seven named areas. Both personas can select it on submission and filter by it in Explore Ideas. Existing examples keep their original categories. Challenge creation remains deferred.
+- In the AI phases, offer **Suggest category** and **Find related ideas** explicitly. Show a short reason, the suggested category and an **Apply** action. Never overwrite the user's choice automatically. Clear obsolete suggestions when text changes.
 - Allow one reversible upvote per user per idea, excluding their own ideas. Allow flat, plain-text comments of 1–1,000 characters. Implemented and Archived ideas remain searchable and read-only.
 - Disable repeated saves in the UI. Use a unique submission token for retries of the same form. A related idea with a new token must remain eligible.
 
@@ -183,7 +184,7 @@ Index idea stage and submission time, category, department, author and challenge
 
 ## 7. Backend API
 
-Use `/api` as the prefix. The browser sends an allowlisted `X-Demo-Persona` value. Use the Employee view for anonymous reads and reject writes with missing or unknown personas. Treat guessable persona headers as a demo convenience only. Public means readable by both personas. Shared actions require a resolved Employee or Innovation Manager. Management data must be protected at the API boundary, including any cached snapshots. All listed operations are proposals.
+Use `/api` as the prefix. The browser sends an allowlisted `X-Demo-Persona` value. Use the Employee view for anonymous reads and reject writes with missing or unknown personas. Treat guessable persona headers as a demo convenience only. Public means readable by both personas. Shared actions require a resolved Employee or Innovation Manager. Management data must be protected at the API boundary, including any cached snapshots. The table covers the planned product. The [current API](../README.md#local-api) reuses `/preview` for dashboard counts. Phase 3 uses keyword search and returns public proposals without private review or indexing details.
 
 | Method and path | Access | Request and result |
 |---|---|---|
@@ -327,7 +328,7 @@ The following are test expectations for a clean demo copy. The UI always queries
 
 ## 11. Incremental implementation and approval gates
 
-Phase 1 is approved. End every future phase with a working walkthrough, test results, known issues and a pause for explicit approval. No calendar commitment assumes an interview date.
+Phases 1 and 2 are approved. End every future phase with a working walkthrough, test results, known issues and a pause for explicit approval. No calendar commitment assumes an interview date.
 
 | Phase | Deliverable | Acceptance criteria before advancing |
 |---|---|---|
@@ -397,4 +398,4 @@ Rehearse both tracks during the final phase. Retain the same submission and deci
 
 ## Approval record
 
-Phase 1 and its five amendments are approved. The subsequent Phase 2 review added inherited Employee permissions for Innovation Managers and the ownership rules in section 3. Phase 2 covers only the foundation, persistent fictional dataset and role-aware application shell. Stop after verification and request explicit approval before Phase 3.
+Phase 1 and its five amendments are approved. The Phase 2 review added inherited Employee permissions for Innovation Managers and the ownership rules in section 3. Phase 2 received full approval after visual, functional and technical review. The user authorized Phase 3 for shared contribution and collaboration. See [Phase 3 verification](phase-3-verification.md) for the walkthrough and current limitations. Pause for explicit approval before Phase 4.

@@ -1,6 +1,6 @@
 export type Key = 'employee' | 'manager'
 export type Persona = { key: Key; name: string; role: string; department: string }
-type Lookup = { id: number; name: string }
+export type Lookup = { id: number; name: string }
 type Bootstrap = {
   fictional: true
   active: Persona
@@ -11,16 +11,45 @@ type Bootstrap = {
 }
 type Idea = { id: number; title: string; author: string; department: string; category: string; status: string }
 export type Challenge = { id: number; title: string; status: string; objective: string; submissions: number }
-type Preview = { ideas: number; contributors: number; recent: Idea[]; challenges: Challenge[] }
+export type Brief = Challenge & { description: string; category: string; category_id: number }
+export type Preview = { ideas: number; contributors: number; recent: Idea[]; challenges: Challenge[] }
 export type Workspace = Bootstrap & Preview & { evaluations?: number }
+
+export type Card = Idea & {
+  excerpt: string; created_at: string; votes: number; comment_count: number
+  is_author: boolean; has_voted: boolean; read_only: boolean; challenge_id: number | null
+}
+export type Results = { total: number; page: number; limit: number; items: Card[] }
+export type Detail = Card & {
+  problem: string; solution: string; benefits: string; challenge: Brief | null
+  history: { status: string; actor: string; created_at: string }[]
+  comments: { id: number; author: string; body: string; created_at: string }[]
+}
+
+export class RequestError extends Error {
+  constructor(message: string, public fields: Record<string, string> = {}) { super(message) }
+}
+
+export async function request<T>(key: Key, path: string, method = 'GET', payload?: unknown, signal?: AbortSignal): Promise<T> {
+  const response = await fetch('/api/' + path, {
+    method, cache: 'no-store',
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000),
+    headers: { 'X-Demo-Persona': key, ...(payload ? { 'Content-Type': 'application/json' } : {}) },
+    body: payload ? JSON.stringify(payload) : undefined,
+  })
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new RequestError(error.message || 'The API is unavailable. Please retry.', error.field_errors)
+  }
+  return response.json()
+}
+
+export const explain = (error: unknown) => error instanceof RequestError
+  ? error.message : 'Unable to reach the server. Check the connection and retry.'
 
 export async function loadWorkspace(key: Key, signal: AbortSignal): Promise<Workspace> {
   async function read<T>(path: string): Promise<T> {
-    const response = await fetch('/api/' + path, {
-      headers: { 'X-Demo-Persona': key }, signal, cache: 'no-store',
-    })
-    if (!response.ok) throw new Error('Unavailable')
-    return response.json()
+    return request<T>(key, path, 'GET', undefined, signal)
   }
   const [health, bootstrap, preview, manager] = await Promise.all([
     read<{ status: string; database: string }>('health'),

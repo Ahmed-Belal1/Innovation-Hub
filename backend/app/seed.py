@@ -77,7 +77,7 @@ def verify(db: sqlite3.Connection) -> dict:
     counts["stages"] = dict(db.execute("SELECT status,count(*) FROM ideas GROUP BY status"))
     counts["challenge_links"] = dict(db.execute(
         "SELECT challenge_id,count(*) FROM ideas WHERE challenge_id IS NOT NULL GROUP BY challenge_id"))
-    expected = dict(ideas=24, departments=6, categories=7, users=13, challenges=3, contributors=12,
+    expected = dict(ideas=24, departments=6, categories=len(CATEGORIES), users=13, challenges=3, contributors=12,
                     evaluations=12, votes=sum(i.votes for i in IDEAS),
                     comments=sum(len(i.comments) for i in IDEAS), status_history=63,
                     stages=dict(zip(STAGES, (6, 6, 4, 3, 3, 2))), challenge_links={1: 3, 2: 3, 3: 3},

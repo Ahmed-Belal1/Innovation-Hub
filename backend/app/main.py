@@ -1,14 +1,16 @@
-"""Read-only Phase 2 surface. The switcher is a local demo, not authentication."""
+"""Local Innovation Hub API. Persona selection is for demonstration only."""
 from contextlib import asynccontextmanager, closing
 from pathlib import Path
 import sqlite3
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from .config import STAGES, database_path
+from .contributions import contribution_routes
 from .db import connect, initialize
 
 
@@ -63,8 +65,26 @@ def create_app(path: Path) -> FastAPI:
         initialize(path)
         yield
 
-    api = FastAPI(title="Innovation Hub", version="0.2.0", lifespan=lifespan,
+    api = FastAPI(title="Innovation Hub", version="0.3.0", lifespan=lifespan,
                   docs_url=None, redoc_url=None)
+    api.include_router(contribution_routes(path))
+
+    @api.exception_handler(RequestValidationError)
+    async def invalid(request, exc):
+        # Never echo the submitted payload, including unexpected identity fields.
+        fields = {}
+        for issue in exc.errors():
+            name = str(issue["loc"][-1])
+            fields[name] = issue["msg"].replace("String should have", "Enter")
+        return JSONResponse({"code": "invalid_input", "message": "Please check the highlighted fields.",
+                             "field_errors": fields}, status_code=422)
+
+    @api.exception_handler(HTTPException)
+    async def rejected(request, exc):
+        error = exc.detail if isinstance(exc.detail, dict) else {"message": exc.detail}
+        code = {403: "forbidden", 404: "not_found", 409: "conflict", 422: "invalid_input"}
+        return JSONResponse({"code": code.get(exc.status_code, "unavailable"), **error},
+                            status_code=exc.status_code)
 
     @api.middleware("http")
     async def no_store(request, call_next):

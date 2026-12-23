@@ -1,6 +1,18 @@
 # Innovation Hub
 
-Local Iskraemeco interview prototype. **All people, records, discussions, decisions and outcomes are fictional.** Phase 2 provides a read-only application shell and a persistent demonstration database. Business actions and AI integrations are reserved for later approval.
+Local Iskraemeco interview prototype. **All people, records, discussions, decisions and outcomes are fictional.** Phase 3 lets both demo personas discover ideas, submit proposals, participate in challenges, upvote and comment. Management remains a protected preview. No AI service is used.
+
+## Try the workflows without changing the baseline
+
+Use the [step-by-step rehearsal](docs/phase-3-verification.md#manual-walkthrough) and [screenshots](docs/phase-3-verification.md#screenshots). The following commands start a separate copy with a temporary database. Both development servers can stay running.
+
+```powershell
+Set-Location -LiteralPath 'F:\Innovation hub - Iskraemeco\frontend'
+npm.cmd run build
+npm.cmd run rehearse
+```
+
+Open the **address printed by the rehearsal**, normally [127.0.0.1:4180](http://127.0.0.1:4180/). Writes survive browser refreshes within this session. Press Enter in its terminal to close the rehearsal and discard its data. Run `npm.cmd run rehearse` again for a fresh seed. Use the regular servers below for changes you want to keep.
 
 ## Start on this Windows machine
 
@@ -10,7 +22,7 @@ Use two PowerShell terminals. The existing virtual environment and frontend depe
 
 ```powershell
 Set-Location -LiteralPath 'F:\Innovation hub - Iskraemeco'
-& .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+& .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
 **Terminal 2 — frontend**
@@ -22,7 +34,7 @@ npm.cmd run dev
 
 Open [Innovation Hub](http://127.0.0.1:5173/). [API health](http://127.0.0.1:8000/api/health) should show `ok` and `ready`. The client proxies `/api` through Vite. Keep both processes on loopback. Press Ctrl+C in each terminal to stop servers that you started.
 
-**Walkthrough** — Start as Salma Hassan. Check the four totals, recent records and challenge previews. Open the top-right persona menu and switch to Omar Nabil. Select Innovation Management to verify the manager-only count. Reload to confirm the selection stays in this tab. Switch back and the management link disappears. The menu is a local role demonstration. Anyone with access to this laptop can select either role.
+**Changes on port 5173 persist to the selected SQLite database.** Use the top-right persona menu to switch between Salma Hassan and Omar Nabil. The selection stays in this browser tab. Anyone with access to this laptop can select either role.
 
 ### Restore dependencies only if needed
 
@@ -41,7 +53,7 @@ Python direct dependencies are in [requirements.txt](backend/requirements.txt) a
 
 ### Initialize, seed and verify SQLite
 
-On startup the backend creates `data/innovation.sqlite3`, applies the ordered SQL migration and inserts the fixture if its seed marker is absent. Repeat starts preserve existing records. Normal HTTP requests use read-only SQLite connections. The explicit commands below run from the project root.
+On startup the backend creates `data/innovation.sqlite3`, applies pending SQL migrations in order and inserts the fixture if its seed marker is absent. Migration 002 adds **Other** to existing installations without reassigning any ideas. Repeat starts preserve existing records. Reads use read-only connections. Each write runs in a transaction. The explicit commands below run from the project root.
 
 ```powershell
 & .\.venv\Scripts\python.exe -m backend.app.db init
@@ -51,10 +63,10 @@ On startup the backend creates `data/innovation.sqlite3`, applies the ordered SQ
 
 - `init` creates the schema without populating an empty database.
 - `seed` initializes if needed, inserts one coherent fictional set in a transaction, then verifies the clean baseline. Repeating it never clears or replaces saved records.
-- `verify` opens the selected database read-only. A mismatch reports an error. Never discard a database to resolve a failed check.
-- Dates are relative to the first seed run. The initial dashboard shows 24 ideas, 12 contributors, six departments and three challenges.
+- `verify` opens the selected database read-only and compares it with the exact clean fixture. After legitimate contributions, `verify` and the baseline check in `seed` can report mismatches. Never discard a database to resolve a failed check.
+- Dates are relative to the first seed run. The initial dashboard shows 24 ideas, 12 contributors, six departments and three challenges. The eight categories include **Other**, available in Submit Idea and Explore Ideas for both personas. It starts empty.
 
-### Reset an isolated rehearsal safely
+### Keep a separate rehearsal across server restarts
 
 Stop the backend you started. Keep the normal database intact. In its terminal, run the following from the repository root. Each reset creates a fresh named rehearsal file. Old copies stay under the ignored `data/` directory. No deletion or overwrite is required.
 
@@ -65,7 +77,7 @@ if (Test-Path -LiteralPath (Join-Path 'data' $demoName)) { throw 'Choose a fresh
 $env:HUB_DATABASE = $demoName
 & .\.venv\Scripts\python.exe -m backend.app.db seed
 if ($LASTEXITCODE -ne 0) { throw 'Seed failed. Inspect the error before continuing.' }
-& .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+& .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
 Refresh the frontend. To return to the original dataset, stop that backend, remove only the temporary process variable with `Remove-Item -LiteralPath Env:\HUB_DATABASE -ErrorAction SilentlyContinue` and run the regular backend command. A new PowerShell terminal also starts without that temporary override. Only simple filenames ending in `.sqlite3` are accepted. Paths outside `data/` are excluded.
@@ -80,28 +92,36 @@ backend/
   app/config.py                local database filename and stage vocabulary
   app/db.py                    connections, schema version, initialization and CLI
   app/fixtures.py, seed.py     fictional narratives and transactional fixture
-  app/main.py                  FastAPI, persona checks and read-only contracts
-  migrations/001_foundation.sql
-  tests/test_foundation.py
+  app/main.py                  FastAPI, common errors, bootstrap and previews
+  app/contracts.py             validated writes, search filters, public responses
+  app/contributions.py         shared HTTP routes and transaction boundaries
+  app/ideas.py                 search, details, challenge counts and writes
+  migrations/001_foundation.sql, 002_other_category.sql
+  tests/                       foundation, contribution tests and temporary browser API
   requirements.txt, requirements.lock
 data/                          local SQLite databases, ignored
 frontend/
   index.html, public/mark.svg
   src/main.tsx, App.tsx        browser entry, navigation, role selector and guards
   src/api.ts                   typed API access
-  src/pages.tsx                preview, shared UI elements and placeholders
+  src/pages.tsx, shared.tsx    dashboard, guarded preview, shared controls and draft guard
+  src/Explore.tsx              filters, cards and pagination
+  src/IdeaDetail.tsx           public proposal, history and collaboration
+  src/Submit.tsx               structured submission and retry handling
+  src/Challenges.tsx           directory and individual challenges
   src/Illustration.tsx         original vector challenge diagrams
-  src/styles.css               Tailwind tokens, layout and responsive rules
-  tests/shell.test.mjs         headless Chrome smoke tests and screenshots
+  src/styles.css, contribution.css  tokens, shell and responsive page styles
+  tests/                       isolated Vite preview, rehearsal and Chrome tests
   vite.config.ts, tsconfig.json
   package.json, package-lock.json
 docs/
   phase-1-plan.md              approved plan with all five amendments
-  phase-2-verification.md      results and known limitations
-  screenshots/                 browser captures from the test suite
+  phase-2-verification.md      previous foundation review
+  phase-3-verification.md      contribution walkthrough, results and limitations
+  screenshots/phase-3/         desktop and mobile Chrome captures
 ```
 
-## Read-only interface
+## Local API
 
 | Method and route | Result |
 |---|---|
@@ -109,32 +129,41 @@ docs/
 | `GET /api/bootstrap` | Selected identity, switchable personas, categories, departments, stages and fictional-data flag |
 | `GET /api/preview` | Actual total ideas, distinct contributors, five recently updated ideas and three challenge previews with linked counts |
 | `GET /api/management/preview` | Number of stored human evaluations, manager only |
+| `GET /api/ideas` | Public cards, viewer vote state, matched total, page and limit |
+| `GET /api/ideas/{id}` | Public proposal, challenge, history, votes and plain-text comments |
+| `POST /api/ideas` | Create a Submitted idea and first history entry. Replay an identical request safely |
+| `PUT /api/ideas/{id}/vote` and `DELETE /api/ideas/{id}/vote` | Set or clear the viewer's vote and return the count and viewer state |
+| `POST /api/ideas/{id}/comments` | Save a trimmed plain-text `body` of 1 to 1,000 characters with the active author and time |
+| `GET /api/challenges` and `GET /api/challenges/{id}` | Challenge briefs, categories, open or closed state and current submission counts |
 
-The app sends `X-Demo-Persona` with `employee` or `manager`. Omission defaults to Employee. Invalid personas and unauthorized manager requests return 403. These are demonstration gates only. The private root `.env` is unused in Phase 2 and Vite environment file loading is disabled.
+The app sends `X-Demo-Persona` with `employee` or `manager`. Shared reads default to Employee. Writes require an explicit persona. Unknown personas, self-votes on active ideas and unauthorized manager requests return 403. Unknown resources return 404. Read-only ideas and closed challenge links return 409 on prohibited writes. Invalid fields, including supplied author or voter IDs, return 422. The root `.env` is unused and Vite environment file loading is disabled.
 
-| Browser route | Phase 2 behavior |
+Search with `q` (up to 200 characters). Every term must occur in the title, problem, solution or benefits, ignoring case. Combine `category_id`, `department_id`, `status`, `challenge_id` and `mine=true`. Use `sort=newest`, `oldest` or `most_upvoted`, a one-based `page` and a `limit` of 1 to 50. The API defaults to 20 results and the cards use eight.
+
+Submit `title` (5–120 characters), `problem` (10–1,000), `solution` (10–1,500), `benefits` (10–800), `department_id`, `category_id`, optional `challenge_id` and a stable `submission_token` (1–128). An atomic save returns 201. The same author retrying the same normalized content and token receives the original record with 200. Reusing the token for different content returns 409. Each new form generates a fresh token.
+
+| Browser route | Phase 3 behavior |
 |---|---|
-| `/` | Read-only overview from SQLite |
-| `/ideas`, `/ideas/:id` | Library and detail placeholders |
-| `/challenges`, `/challenges/:id` | Directory and detail placeholders |
-| `/submit` | Shared submission placeholder for Employees and Innovation Managers |
+| `/` | Dashboard with recent ideas, challenge spotlight, My Ideas and Submit Idea |
+| `/ideas`, `/ideas/:id` | Search, filters, proposal, public timeline, votes and discussion |
+| `/challenges`, `/challenges/:id` | Directory, challenge brief and associated ideas |
+| `/submit` | Shared form with optional `?challenge_id=1` preselection |
 | `/manage`, `/manage/:id` | Manager-only review placeholders |
 
-Both personas can access all shared routes, including Submit Idea from either the dashboard or the sidebar. Innovation Managers inherit Employee permissions. The [authorization matrix](docs/phase-1-plan.md#identities-and-permissions) covers both roles, management-only insights and future safeguards against self-votes, self-evaluation and self-approval. These write workflows remain outside Phase 2.
+Innovation Managers inherit Employee permissions. See the [authorization matrix](docs/phase-1-plan.md#identities-and-permissions) for shared actions and future management safeguards. Public records exclude private evaluations and decision notes for both roles.
 
-Unknown and unauthorized browser paths return to the overview. The preview uses the last loaded snapshot. Connectivity is checked on load, when the tab becomes visible and every 30 seconds while visible. Refresh to reload the data after a server or database change.
+Unknown and unauthorized browser paths return to the overview. Dashboard totals refresh on return. Health is checked on load, when the tab becomes visible and every 30 seconds while visible. Refresh to see changes made in another browser tab.
 
 ## Test and build
 
-From a third terminal with both servers running and a clean seeded demo selected, run the following. The backend suite starts separate loopback servers with temporary databases. The frontend suite uses a disposable Chrome profile and refreshes only the named PNGs in `docs/screenshots/`.
+Both suites start their own local APIs and temporary databases. No running development server is required. Build first so the browser suite uses the current code. It uses a disposable Chrome profile and refreshes the PNGs in `docs/screenshots/phase-3/`.
 
 ```powershell
 Set-Location -LiteralPath 'F:\Innovation hub - Iskraemeco'
 & .\.venv\Scripts\python.exe -m unittest discover -s backend/tests -v
-& .\.venv\Scripts\python.exe -m backend.app.db verify
 Set-Location -LiteralPath '.\frontend'
 npm.cmd run build
 npm.cmd test
 ```
 
-See [verification results and current limitations](docs/phase-2-verification.md). Stop for explicit approval before Phase 3.
+The build runs `tsc --noEmit` before Vite. See [verification results and current limitations](docs/phase-3-verification.md). Stop for explicit approval before Phase 4.
