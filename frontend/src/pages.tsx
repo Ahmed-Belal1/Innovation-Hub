@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, ClipboardCheck, Factory,
+  ArrowRight, Building2, ChevronLeft, ChevronRight, Factory,
   Gauge, Lightbulb, Network, UserRound, Target, UsersRound, type LucideIcon,
 } from 'lucide-react'
 import { amount, SubmitLink, useResource } from './shared'
@@ -94,19 +94,5 @@ export function Dashboard({ data: workspace }: { data: Workspace }) {
       <Stat label="Challenges" icon={Target} value={data.challenges.length}/>
     </section>
     <div className="overview"><Recent data={data}/><Spotlight challenges={data.challenges}/></div>
-  </>
-}
-
-export function Management({ title, data }: { title: string; data: Workspace }) {
-  const review = title === 'Proposal review'
-  return <>
-    <div className="page-heading"><h1>{title}</h1></div>
-    <section className="panel placeholder">
-      <span className="stat-icon"><ClipboardCheck size={25}/></span>
-      <h2>{review ? 'Proposal review' : 'Review workspace'}</h2>
-      <p>{review ? 'Inspect a proposal and record a human decision.' : 'Prioritize proposals using human evaluations.'}</p>
-      <p className="preview-note">{data.evaluations} evaluations in the demo · Planned for Phase 4</p>
-      <Link className="text-link" to="/"><ArrowLeft size={15}/>Back to dashboard</Link>
-    </section>
   </>
 }

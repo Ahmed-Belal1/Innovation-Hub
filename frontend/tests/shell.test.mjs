@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core'
 import { isolatedPreview } from './isolated.mjs'
 
 let base, sandbox
-const shots = '../docs/screenshots/phase-3'
+const shots = 'test-results/regression'
 let browser, page
 const errors = []
 const unexpectedHosts = new Set()
@@ -130,7 +130,7 @@ test('switch personas, reload manager routes and remove access on switch back', 
   await page.mouse.move(0, 0)
   await capture('manager-workspace-1366x768')
   await checkPage('/manage', 'Innovation Management')
-  await checkPage('/manage/9', 'Proposal review')
+  await checkPage('/manage/9', 'Match meter serials to cartons at first packing')
   await checkPage('/manage', 'Innovation Management')
   await switcher().click()
   await page.getByRole('button', {name:/Salma Hassan/}).click()

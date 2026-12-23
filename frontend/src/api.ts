@@ -13,7 +13,7 @@ type Idea = { id: number; title: string; author: string; department: string; cat
 export type Challenge = { id: number; title: string; status: string; objective: string; submissions: number }
 export type Brief = Challenge & { description: string; category: string; category_id: number }
 export type Preview = { ideas: number; contributors: number; recent: Idea[]; challenges: Challenge[] }
-export type Workspace = Bootstrap & Preview & { evaluations?: number }
+export type Workspace = Bootstrap & Preview
 
 export type Card = Idea & {
   excerpt: string; created_at: string; votes: number; comment_count: number
@@ -27,7 +27,7 @@ export type Detail = Card & {
 }
 
 export class RequestError extends Error {
-  constructor(message: string, public fields: Record<string, string> = {}) { super(message) }
+  constructor(message: string, public fields: Record<string, string> = {}, public status?: number) { super(message) }
 }
 
 export async function request<T>(key: Key, path: string, method = 'GET', payload?: unknown, signal?: AbortSignal): Promise<T> {
@@ -39,7 +39,7 @@ export async function request<T>(key: Key, path: string, method = 'GET', payload
   })
   if (!response.ok) {
     const error = await response.json().catch(() => ({}))
-    throw new RequestError(error.message || 'The API is unavailable. Please retry.', error.field_errors)
+    throw new RequestError(error.message || 'The API is unavailable. Please retry.', error.field_errors, response.status)
   }
   return response.json()
 }
@@ -51,13 +51,12 @@ export async function loadWorkspace(key: Key, signal: AbortSignal): Promise<Work
   async function read<T>(path: string): Promise<T> {
     return request<T>(key, path, 'GET', undefined, signal)
   }
-  const [health, bootstrap, preview, manager] = await Promise.all([
+  const [health, bootstrap, preview] = await Promise.all([
     read<{ status: string; database: string }>('health'),
     read<Bootstrap>('bootstrap'),
     read<Preview>('preview'),
-    key === 'manager' ? read<{ evaluations: number }>('management/preview') : undefined,
   ])
   if (health.status !== 'ok' || health.database !== 'ready' || bootstrap.active.key !== key ||
       !bootstrap.fictional) throw new Error('Invalid demo workspace')
-  return { ...bootstrap, ...preview, ...manager }
+  return { ...bootstrap, ...preview }
 }

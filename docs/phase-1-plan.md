@@ -4,7 +4,7 @@
 
 Prepared for the Iskraemeco Business Innovation Solutions interview · 22 December 2026
 
-**Phases 1 and 2 are approved. Phase 3 is authorized for contribution and collaboration only.**
+**Phases 1–3 are approved. Phase 4 is authorized for management, human evaluation and portfolio analytics.**
 
 Prioritize a polished, accessible interface and a reliable interview walkthrough over enterprise infrastructure. Review the live UI at 1366 x 768 at every presentation milestone. Keep the system small enough to restart and recover on one laptop.
 
@@ -49,7 +49,7 @@ Build a local demonstration in which an employee identifies a gap in an existing
 
 Provide a clearly marked **Demo role** selector in the header. Use two fixed fictional people, Salma Hassan (Employee, Quality) and Omar Nabil (Innovation Manager). Store only the persona selector for this tab. Resolve the matching seeded identity on the server for every request. Never accept an author, reviewer, vote owner or role in a write body.
 
-**Authorization matrix** - Innovation Managers inherit all Employee permissions. Phase 3 includes the shared contribution workflows for both personas. Management remains a restricted preview. AI and management actions below describe future phases.
+**Authorization matrix** - Innovation Managers inherit all Employee permissions. Phase 4 adds restricted portfolio analytics and human decisions to the Phase 3 shared contribution workflows. AI actions remain deferred.
 
 | Action | Employee | Innovation Manager |
 |---|---|---|
@@ -328,7 +328,7 @@ The following are test expectations for a clean demo copy. The UI always queries
 
 ## 11. Incremental implementation and approval gates
 
-Phases 1 and 2 are approved. End every future phase with a working walkthrough, test results, known issues and a pause for explicit approval. No calendar commitment assumes an interview date.
+Phases 1–3 are approved. End every future phase with a working walkthrough, test results, known issues and a pause for explicit approval. No calendar commitment assumes an interview date.
 
 | Phase | Deliverable | Acceptance criteria before advancing |
 |---|---|---|
@@ -398,4 +398,4 @@ Rehearse both tracks during the final phase. Retain the same submission and deci
 
 ## Approval record
 
-Phase 1 and its five amendments are approved. The Phase 2 review added inherited Employee permissions for Innovation Managers and the ownership rules in section 3. Phase 2 received full approval after visual, functional and technical review. The user authorized Phase 3 for shared contribution and collaboration. See [Phase 3 verification](phase-3-verification.md) for the walkthrough and current limitations. Pause for explicit approval before Phase 4.
+Phase 1 and its five amendments are approved. The Phase 2 review added inherited Employee permissions for Innovation Managers and the ownership rules in section 3. Phase 2 received full approval after visual, functional and technical review. The user approved [Phase 3](phase-3-verification.md) with Other retained and challenge creation deferred. [Phase 4](phase-4-verification.md) covers human decisions and reporting. Pause for explicit approval before Phase 5.

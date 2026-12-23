@@ -20,7 +20,7 @@ def draft(**changes):
     }, **changes)
 
 
-class ContributionTests(unittest.TestCase):
+class APITestCase(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -46,9 +46,11 @@ class ContributionTests(unittest.TestCase):
             response = exc
         with response:
             body = json.load(response)
-            self.assertEqual(response.status, expected, (endpoint, body))
+            self.assertIn(response.status, expected if isinstance(expected, tuple) else (expected,), (endpoint, body))
             return body
 
+
+class ContributionTests(APITestCase):
     def test_discovery(self):
         self.assertEqual(self.call("/ideas?limit=6&page=2")["total"], 24)
         first = self.call("/ideas?limit=6")["items"]

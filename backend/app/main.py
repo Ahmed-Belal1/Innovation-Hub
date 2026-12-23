@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from .config import STAGES, database_path
 from .contributions import contribution_routes
 from .db import connect, initialize
+from .management import management_routes
 
 
 class Lookup(BaseModel):
@@ -65,9 +66,10 @@ def create_app(path: Path) -> FastAPI:
         initialize(path)
         yield
 
-    api = FastAPI(title="Innovation Hub", version="0.3.0", lifespan=lifespan,
+    api = FastAPI(title="Innovation Hub", version="0.4.0", lifespan=lifespan,
                   docs_url=None, redoc_url=None)
     api.include_router(contribution_routes(path))
+    api.include_router(management_routes(path))
 
     @api.exception_handler(RequestValidationError)
     async def invalid(request, exc):

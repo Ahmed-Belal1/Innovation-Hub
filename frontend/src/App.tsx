@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, matchPath, Navigate, NavLink, useBlocker, useLocation, useNavigate } from 'react-router-dom'
 import {
   Check, ChevronDown, ChevronRight, ClipboardCheck, FlaskConical, LayoutDashboard,
   Lightbulb, Menu, PanelLeft, RotateCw, SquarePen, Target, X,
 } from 'lucide-react'
 import { loadWorkspace, type Key, type Persona, type Workspace } from './api'
-import { Dashboard, Management } from './pages'
+import { Dashboard } from './pages'
 import { Challenges, ChallengeDetail } from './Challenges'
 import { IdeaDetail } from './IdeaDetail'
 import { Explore } from './Explore'
 import { Submit } from './Submit'
 import { LeaveGuard } from './shared'
+
+const Management = lazy(() => import('./Management'))
 
 const pages = [
   { path: '/', title: 'Dashboard', icon: LayoutDashboard },
@@ -129,7 +131,9 @@ function Shell({ data, change }: { data: Workspace; change: (key: Key) => void }
       case 'challenges': return <Challenges persona={role}/>
       case 'challenge': return <ChallengeDetail key={id} persona={role} id={id}/>
       case 'submit': return <Submit key={location.search} data={data}/>
-      default: return <Management title={route.title} data={data}/>
+      default: return <Suspense fallback={<div role="status">Opening workspace…</div>}>
+        <Management key={id} id={id} data={data}/>
+      </Suspense>
     }
   }
   return <div className={'shell' + (collapsed ? ' collapsed' : '')}>

@@ -1,10 +1,10 @@
 # Innovation Hub
 
-Local Iskraemeco interview prototype. **All people, records, discussions, decisions and outcomes are fictional.** Phase 3 lets both demo personas discover ideas, submit proposals, participate in challenges, upvote and comment. Management remains a protected preview. No AI service is used.
+Local Iskraemeco interview prototype. **All people, records, discussions, decisions and outcomes are fictional.** Both personas can discover ideas, submit proposals, participate in challenges, upvote and comment. In Phase 4, Omar can also open **Manage Innovation** for portfolio analytics, the review queue, human scorecards and prioritization. No AI service is used.
 
 ## Try the workflows without changing the baseline
 
-Use the [step-by-step rehearsal](docs/phase-3-verification.md#manual-walkthrough) and [screenshots](docs/phase-3-verification.md#screenshots). The following commands start a separate copy with a temporary database. Both development servers can stay running.
+Use the [management walkthrough and screenshots](docs/phase-4-verification.md) or the [contribution walkthrough](docs/phase-3-verification.md#manual-walkthrough). The following commands start a separate copy with a temporary database. Both development servers can stay running.
 
 ```powershell
 Set-Location -LiteralPath 'F:\Innovation hub - Iskraemeco\frontend'
@@ -96,15 +96,20 @@ backend/
   app/contracts.py             validated writes, search filters, public responses
   app/contributions.py         shared HTTP routes and transaction boundaries
   app/ideas.py                 search, details, challenge counts and writes
+  app/management.py            manager authorization, analytics, review queue and versioned decisions
   migrations/001_foundation.sql, 002_other_category.sql
-  tests/                       foundation, contribution tests and temporary browser API
+  tests/                       foundation, contribution and management tests, temporary browser API
   requirements.txt, requirements.lock
 data/                          local SQLite databases, ignored
 frontend/
   index.html, public/mark.svg
   src/main.tsx, App.tsx        browser entry, navigation, role selector and guards
   src/api.ts                   typed API access
-  src/pages.tsx, shared.tsx    dashboard, guarded preview, shared controls and draft guard
+  src/pages.tsx, shared.tsx    dashboard, shared controls and draft guard
+  src/Management.tsx           restricted navigation, review queue and filters
+  src/IdeaReview.tsx           proposal, scorecard and workflow controls
+  src/Analytics.tsx, Matrix.tsx  portfolio charts and human prioritization
+  src/managementTypes.ts, management.css  private response types and responsive layout
   src/Explore.tsx              filters, cards and pagination
   src/IdeaDetail.tsx           public proposal, history and collaboration
   src/Submit.tsx               structured submission and retry handling
@@ -118,7 +123,8 @@ docs/
   phase-1-plan.md              approved plan with all five amendments
   phase-2-verification.md      previous foundation review
   phase-3-verification.md      contribution walkthrough, results and limitations
-  screenshots/phase-3/         desktop and mobile Chrome captures
+  phase-4-verification.md      manager rehearsal, results and screenshots
+  screenshots/phase-4/         desktop and mobile Chrome captures
 ```
 
 ## Local API
@@ -129,6 +135,11 @@ docs/
 | `GET /api/bootstrap` | Selected identity, switchable personas, categories, departments, stages and fictional-data flag |
 | `GET /api/preview` | Actual total ideas, distinct contributors, five recently updated ideas and three challenge previews with linked counts |
 | `GET /api/management/preview` | Number of stored human evaluations, manager only |
+| `GET /api/management/analytics` | Totals, current stages, full category and department distributions, eight latest events |
+| `GET /api/management/ideas` | Searchable queue including evaluation scores and pilot details |
+| `GET /api/management/ideas/{id}` | Proposal, evaluation, version, permitted decisions, pilot owners and private history |
+| `PUT /api/management/ideas/{id}/evaluation` | Create or revise a complete human scorecard during Under Review |
+| `POST /api/management/ideas/{id}/transitions` | Change stage and append history in one transaction |
 | `GET /api/ideas` | Public cards, viewer vote state, matched total, page and limit |
 | `GET /api/ideas/{id}` | Public proposal, challenge, history, votes and plain-text comments |
 | `POST /api/ideas` | Create a Submitted idea and first history entry. Replay an identical request safely |
@@ -142,21 +153,25 @@ Search with `q` (up to 200 characters). Every term must occur in the title, prob
 
 Submit `title` (5–120 characters), `problem` (10–1,000), `solution` (10–1,500), `benefits` (10–800), `department_id`, `category_id`, optional `challenge_id` and a stable `submission_token` (1–128). An atomic save returns 201. The same author retrying the same normalized content and token receives the original record with 200. Reusing the token for different content returns 409. Each new form generates a fresh token.
 
-| Browser route | Phase 3 behavior |
+All `/api/management` operations require the manager persona. Queue parameters are `q`, `status`, `category_id`, `department_id`, `priority` (High, Normal, Low or `unscored`) and `sort` (queue, stage, score, priority, author or newest). Both writes require `expected_version` from the latest review. A stale version returns 409. Successful writes return the refreshed review. See the [management rules](docs/phase-4-verification.md#decision-rules).
+
+| Browser route | Phase 4 behavior |
 |---|---|
 | `/` | Dashboard with recent ideas, challenge spotlight, My Ideas and Submit Idea |
 | `/ideas`, `/ideas/:id` | Search, filters, proposal, public timeline, votes and discussion |
 | `/challenges`, `/challenges/:id` | Directory, challenge brief and associated ideas |
 | `/submit` | Shared form with optional `?challenge_id=1` preselection |
-| `/manage`, `/manage/:id` | Manager-only review placeholders |
+| `/manage` | Portfolio overview and chart drill-downs |
+| `/manage?tab=queue`, `/manage?tab=matrix` | Review queue and prioritization |
+| `/manage/:id` | Restricted proposal review, evaluation and separate stage decisions |
 
-Innovation Managers inherit Employee permissions. See the [authorization matrix](docs/phase-1-plan.md#identities-and-permissions) for shared actions and future management safeguards. Public records exclude private evaluations and decision notes for both roles.
+Innovation Managers inherit Employee permissions. See the [authorization matrix](docs/phase-1-plan.md#identities-and-permissions) for shared actions and management safeguards. Public records exclude private evaluations and decision notes for both roles.
 
 Unknown and unauthorized browser paths return to the overview. Dashboard totals refresh on return. Health is checked on load, when the tab becomes visible and every 30 seconds while visible. Refresh to see changes made in another browser tab.
 
 ## Test and build
 
-Both suites start their own local APIs and temporary databases. No running development server is required. Build first so the browser suite uses the current code. It uses a disposable Chrome profile and refreshes the PNGs in `docs/screenshots/phase-3/`.
+Both suites start their own local APIs and temporary databases. No running development server is required. Build first so the browser suite uses the current code. It uses disposable Chrome profiles and refreshes `docs/screenshots/phase-4/`. Earlier screenshots are preserved. Regression captures go to the ignored `frontend/test-results/` directory.
 
 ```powershell
 Set-Location -LiteralPath 'F:\Innovation hub - Iskraemeco'
@@ -166,4 +181,4 @@ npm.cmd run build
 npm.cmd test
 ```
 
-The build runs `tsc --noEmit` before Vite. See [verification results and current limitations](docs/phase-3-verification.md). Stop for explicit approval before Phase 4.
+The build runs `tsc --noEmit` before Vite. See [verification results and current limitations](docs/phase-4-verification.md). Stop for explicit approval before Phase 5.
