@@ -28,6 +28,13 @@ class Submission(Write):
     submission_token: str = Field(min_length=1, max_length=128)
 
 
+class Draft(Write):
+    title: str = Field(min_length=1, max_length=120)
+    problem: str = Field(default="", max_length=1000)
+    solution: str = Field(default="", max_length=1500)
+    benefits: str = Field(default="", max_length=800)
+
+
 class NewComment(Write):
     body: str = Field(min_length=1, max_length=1000)
 
@@ -35,6 +42,7 @@ class NewComment(Write):
 class Filters(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     q: str = Field(default="", max_length=200)
+    mode: Literal["keyword", "semantic"] = "keyword"
     status: str | None = None
     department_id: Id | None = None
     category_id: Id | None = None
@@ -76,11 +84,25 @@ class IdeaCard(Vote):
     read_only: bool
 
 
+class Coverage(BaseModel):
+    indexed: int
+    eligible: int
+
+
+class Recommendations(BaseModel):
+    items: list[IdeaCard]
+    coverage: Coverage
+    state: Literal["ready", "pending", "unavailable"]
+
+
 class Results(BaseModel):
     items: list[IdeaCard]
     total: int
     page: int
     limit: int
+    effective_mode: Literal["keyword", "semantic"] = "keyword"
+    fallback: Literal["unavailable", "index"] | None = None
+    coverage: Coverage | None = None
 
 
 class Comment(BaseModel):

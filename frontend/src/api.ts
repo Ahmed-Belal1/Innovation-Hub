@@ -19,7 +19,14 @@ export type Card = Idea & {
   excerpt: string; created_at: string; votes: number; comment_count: number
   is_author: boolean; has_voted: boolean; read_only: boolean; challenge_id: number | null
 }
-export type Results = { total: number; page: number; limit: number; items: Card[] }
+export type Coverage = { indexed: number; eligible: number }
+export type Suggestions = {
+  items: Card[]; state: 'ready' | 'pending' | 'unavailable'; coverage: Coverage
+}
+export type Results = {
+  total: number; page: number; limit: number; items: Card[]
+  effective_mode: 'keyword' | 'semantic'; fallback: 'unavailable' | 'index' | null; coverage: Coverage | null
+}
 export type Detail = Card & {
   problem: string; solution: string; benefits: string; challenge: Brief | null
   history: { status: string; actor: string; created_at: string }[]

@@ -4,7 +4,7 @@
 
 Prepared for the Iskraemeco Business Innovation Solutions interview · 22 December 2026
 
-**Phases 1–3 are approved. Phase 4 is authorized for management, human evaluation and portfolio analytics.**
+**Phases 1-4 are approved. Phase 5 is authorized for local embeddings and semantic retrieval only.**
 
 Prioritize a polished, accessible interface and a reliable interview walkthrough over enterprise infrastructure. Review the live UI at 1366 x 768 at every presentation milestone. Keep the system small enough to restart and recover on one laptop.
 
@@ -16,7 +16,7 @@ Build a local demonstration in which an employee identifies a gap in an existing
 
 **Success test** — In three minutes, use two roles to submit a distinct idea despite a similarity suggestion, inspect evidence, score it, shortlist it with a reason and verify the dashboard change after refresh. The same human workflow must work with both AI services offline.
 
-**Starting point** — Phase 0 confirmed that the project virtual environment, SQLite and Groq model listing work. Text generation still needs a live test. Ollama installation and model readiness remain unverified. The design keeps either provider off the critical path for saving an idea.
+**Starting point** - Phase 0 confirmed that the project virtual environment, SQLite and Groq model listing work. Text generation still needs a live test. Phase 5 verified local Ollama and 768-dimensional Nomic embeddings. Neither provider is required to save an idea.
 
 ### Agreed decisions
 
@@ -49,7 +49,7 @@ Build a local demonstration in which an employee identifies a gap in an existing
 
 Provide a clearly marked **Demo role** selector in the header. Use two fixed fictional people, Salma Hassan (Employee, Quality) and Omar Nabil (Innovation Manager). Store only the persona selector for this tab. Resolve the matching seeded identity on the server for every request. Never accept an author, reviewer, vote owner or role in a write body.
 
-**Authorization matrix** - Innovation Managers inherit all Employee permissions. Phase 4 adds restricted portfolio analytics and human decisions to the Phase 3 shared contribution workflows. AI actions remain deferred.
+**Authorization matrix** - Innovation Managers inherit all Employee permissions. Phase 4 adds restricted portfolio analytics and human decisions to the Phase 3 shared contribution workflows. Both roles can use local semantic features in Phase 5. Generative AI remains deferred.
 
 | Action | Employee | Innovation Manager |
 |---|---|---|
@@ -192,7 +192,7 @@ Use `/api` as the prefix. The browser sends an allowlisted `X-Demo-Persona` valu
 | `GET /bootstrap` | Public | Demo identities, active persona, departments, categories, stages, pilot owner choices for managers. |
 | `GET /dashboard` | Public | Shared portfolio counts and public activity. Exclude management analytics and portfolio AI insights. |
 | `GET /ideas` | Public | Optional `q, mode, status, department_id, category_id, challenge_id, mine, group_by, sort, page, limit`. Return items, matched total, effective mode and coverage. Default page size 20, maximum 50. |
-| `POST /ideas` | Shared | Seven form fields plus submission token. Return the saved idea and indexing state. |
+| `POST /ideas` | Shared | Seven form fields plus submission token. Return the saved idea immediately. Related Ideas reports indexing state separately. |
 | `GET /ideas/{id}` | Public | Details, engagement counts, viewer vote, comments, public history and challenge link. |
 | `PUT /ideas/{id}/vote` and `DELETE /ideas/{id}/vote` | Shared | Deny self-votes. Idempotent set or clear. Return authoritative count and viewer state. |
 | `POST /ideas/{id}/comments` | Shared | Body text. Return the persisted comment with resolved author and time. |
@@ -204,6 +204,7 @@ Use `/api` as the prefix. The browser sends an allowlisted `X-Demo-Persona` valu
 | `POST /management/ideas/{id}/transitions` | Manager | Target, reason, expected version and stage-specific fields. Return the committed stage, history entry and new version. |
 | `POST /ideas/similar` | Shared | Draft content. Return up to three recommendations with links and index coverage. No draft storage. |
 | `GET /ideas/{id}/related` | Public | Use the saved vector. Return up to three other eligible ideas and indexing state. |
+| `POST /ideas/index/retry` | Shared | Queue local catch-up of missing, failed or stale vectors. No draft text. |
 | `POST /ai/category` | Shared | Draft content. Return a validated suggestion or abstention. |
 | `POST /management/ideas/{id}/analysis` | Manager | Generate or reuse a validated summary and analysis. Optional explicit refresh. |
 | `POST /management/portfolio-insights` | Manager | Generate or refresh the current portfolio snapshot. Return evidence links, creation time and coverage. |
@@ -214,7 +215,7 @@ Use `/api` as the prefix. The browser sends an allowlisted `X-Demo-Persona` valu
 
 ### A. Local semantic retrieval
 
-Keep this service independent of Groq. Use the local [Ollama embedding endpoint](https://docs.ollama.com/api/embed) with [nomic-embed-text](https://ollama.com/library/nomic-embed-text). Confirm the installed model and response shape once the download finishes.
+Keep this service independent of Groq. Use the local [Ollama embedding endpoint](https://docs.ollama.com/api/embed) with [nomic-embed-text](https://ollama.com/library/nomic-embed-text). See the [tested revision, retrieval evaluation and limits](phase-5-verification.md).
 
 1. **Canonical content** — Normalize whitespace and join labeled title, problem, solution and benefits in a fixed order. Exclude votes, author, status and scores. Apply the Nomic [document and search query prefixes](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5) after verifying the installed model variant. Use the same document encoding for drafts and saved ideas. Use query encoding for free-text semantic search.
 2. **Input and response** — Send `model`, `input` as text or a batch, and `truncate=false` to local `POST /api/embed`. Expect one vector per input. Require finite numbers, a nonzero norm and a consistent dimension, recorded from the response. Reject malformed or overlong inputs safely. Never compare different model revisions, recipes or vector lengths.
@@ -398,4 +399,4 @@ Rehearse both tracks during the final phase. Retain the same submission and deci
 
 ## Approval record
 
-Phase 1 and its five amendments are approved. The Phase 2 review added inherited Employee permissions for Innovation Managers and the ownership rules in section 3. Phase 2 received full approval after visual, functional and technical review. The user approved [Phase 3](phase-3-verification.md) with Other retained and challenge creation deferred. [Phase 4](phase-4-verification.md) covers human decisions and reporting. Pause for explicit approval before Phase 5.
+Phase 1 and its five amendments are approved. The Phase 2 review added inherited Employee permissions for Innovation Managers and the ownership rules in section 3. Phase 2 received full approval after visual, functional and technical review. The user approved [Phase 3](phase-3-verification.md) with Other retained and challenge creation deferred. [Phase 4](phase-4-verification.md) is approved for human decisions and reporting. Pause after [Phase 5](phase-5-verification.md) and obtain explicit approval before Phase 6.

@@ -81,8 +81,9 @@ def verify(db: sqlite3.Connection) -> dict:
                     evaluations=12, votes=sum(i.votes for i in IDEAS),
                     comments=sum(len(i.comments) for i in IDEAS), status_history=63,
                     stages=dict(zip(STAGES, (6, 6, 4, 3, 3, 2))), challenge_links={1: 3, 2: 3, 3: 3},
-                    idea_embeddings=0, ai_results=0)
-    if counts != expected:
+                    ai_results=0)
+    # The derived index fills asynchronously and is verified separately.
+    if any(counts[key] != value for key, value in expected.items()):
         raise ValueError(f"Different from the clean fictional baseline: {counts}")
     if db.execute("PRAGMA foreign_key_check").fetchone() or db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
         raise ValueError("Database integrity check failed")

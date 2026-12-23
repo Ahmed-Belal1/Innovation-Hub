@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core'
 import { isolatedPreview } from './isolated.mjs'
 
 const laptop = {width:1366,height:768}
-const shots='../docs/screenshots/phase-4'
+const shots='test-results/phase-4'
 const title='Recheck replacement carton labels after meter rework'
 const rationale='The current pilot covers initial packing. The rework handoff needs its own exception test.'
 const decision='Ask Quality to confirm reprint authorization and test a mismatched replacement label before any pilot commitment.'

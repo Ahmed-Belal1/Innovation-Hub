@@ -39,7 +39,7 @@ export function useResource<T>(key: Key, path: string) {
     return () => controller.abort()
   }, [key, path, attempt])
   return { data: record?.path === path ? record.data : undefined, error,
-    reload: () => setAttempt(a => a + 1) }
+    reload: () => { setRecord(undefined); setError(''); setAttempt(a => a + 1) } }
 }
 
 export function Pending({ error, reload }: { error: string; reload: () => void }) {

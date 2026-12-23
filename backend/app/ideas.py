@@ -61,7 +61,7 @@ def card(row: sqlite3.Row) -> IdeaCard:
     return IdeaCard(**row, excerpt=excerpt)
 
 
-def search(db: sqlite3.Connection, viewer: int, filters: Filters) -> Results:
+def scope(viewer: int, filters: Filters):
     if filters.status is not None and filters.status not in STAGES:
         reject(422, "Choose an existing stage.", "status")
     clauses = ["1"]
@@ -73,6 +73,11 @@ def search(db: sqlite3.Connection, viewer: int, filters: Filters) -> Results:
             args[column] = value
     if filters.mine:
         clauses.append("i.author_id=:viewer")
+    return clauses, args
+
+
+def search(db: sqlite3.Connection, viewer: int, filters: Filters) -> Results:
+    clauses, args = scope(viewer, filters)
     if filters.q:
         db.create_function("casefold", 1, str.casefold)
         for n, term in enumerate(dict.fromkeys(filters.q.casefold().split())):
@@ -128,7 +133,7 @@ def submit(db: sqlite3.Connection, actor: int, data: Submission) -> tuple[Detail
     idea_id = result.lastrowid
     db.execute("""INSERT INTO status_history(idea_id,actor_id,to_status,created_at)
                 VALUES (?,?,'Submitted',?)""", (idea_id, actor, timestamp))
-    # Reserved marker only. No vector or provider calls in this phase.
+    # Persist a retry marker atomically. Inference runs only after commit.
     db.execute("INSERT INTO idea_embeddings(idea_id,state) VALUES (?,'pending')", (idea_id,))
     return detail(db, actor, idea_id), True
 

@@ -19,10 +19,11 @@ from backend.app.seed import verify
 
 
 @contextmanager
-def server(path):
+def server(path, *, indexing=False, client=None):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
-        api = uvicorn.Server(uvicorn.Config(create_app(path), log_level="error"))
+        api = uvicorn.Server(uvicorn.Config(create_app(path, indexing=indexing, client=client),
+                                           log_level="error", access_log=False))
         thread = threading.Thread(target=api.run, kwargs={"sockets": [sock]}, daemon=True)
         thread.start()
         try:

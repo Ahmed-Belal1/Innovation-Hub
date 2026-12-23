@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Layers, SquarePen } from 'lucide-react'
 import { explain, request, RequestError, type Brief, type Detail, type Workspace } from './api'
 import { Choice, Pending, useDraft, useResource } from './shared'
+import { Similar } from './Suggestions'
 
 const fields = [
   ['title', 'Idea title', 5, 120, 'Give your idea a short, descriptive title'],
@@ -29,6 +30,8 @@ function Editor({ data, challenges }: { data: Workspace; challenges: Brief[] }) 
   }
   type Name = keyof typeof defaults
   const [values, setValues] = useState(defaults)
+  const { title, problem, solution, benefits } = values
+  const draft = { title, problem, solution, benefits }
   const categoryChosen = useRef(false)
   const [token] = useState(() => crypto.randomUUID())
   const [errors, setErrors] = useState<Record<string,string>>({})
@@ -112,6 +115,7 @@ function Editor({ data, challenges }: { data: Workspace; challenges: Brief[] }) 
         })}
       </fieldset>
       <div className="form-aside">
+        <Similar key={JSON.stringify(draft)} draft={draft} persona={data.active.key} saving={saving}/>
         <fieldset className="panel classification" disabled={saving}>
           <h2><Layers size={18}/>Classification</h2>
           <div className="field"><label htmlFor="department_id">Department</label>

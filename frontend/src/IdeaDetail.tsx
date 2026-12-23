@@ -3,6 +3,7 @@ import { useLocation, Link } from 'react-router-dom'
 import { ArrowUpRight, Building2, CalendarDays, Check, Clock3, LockKeyhole, MessageSquare, Target, ThumbsUp } from 'lucide-react'
 import { explain, request, type Detail, type Key } from './api'
 import { Status, SubjectIcon } from './pages'
+import { Related } from './Suggestions'
 import { amount, date, initials, Pending, ReturnLink, useDraft, useResource } from './shared'
 
 type Props = { persona: Key; id: string }
@@ -117,6 +118,7 @@ function Proposal({ initial, persona }: { initial: Detail; persona: Key }) {
         <h2><Target size={18}/>Challenge</h2>
         <Link to={'/challenges/' + idea.challenge.id}>{idea.challenge.title}<ArrowUpRight size={17}/></Link>
       </section>}
+      <Related persona={persona} path={path}/>
       <section className="panel history">
         <h2><Clock3 size={18}/>Status history</h2>
         <ol>{[...idea.history].reverse().map(step =>
@@ -124,7 +126,6 @@ function Proposal({ initial, persona }: { initial: Detail; persona: Key }) {
             <span>{date(step.created_at)} · {step.actor}</span>
           </li>)}</ol>
       </section>
-      {/* A future related ideas panel can occupy the next slot in this rail. */}
     </aside>
   </div>
 }

@@ -4,7 +4,7 @@ This repository contains an interview prototype for Iskraemeco's Business Innova
 
 ## Approval gates
 
-Phases 1–3 are approved. Phase 4 covers manager-only review, human evaluation, workflow decisions and reporting. Stop after Phase 4 verification and reporting. Obtain explicit user approval before starting Phase 5 and each later phase. Never infer approval from a bug fix or review question.
+Phases 1-4 are approved. Phase 5 covers local semantic search, optional draft comparison and related ideas. Stop after Phase 5 verification and reporting. Obtain explicit user approval before starting Phase 6 and each later phase. Never infer approval from a bug fix or review question.
 
 3. Shared idea discovery, submission, voting, comments, challenges and dashboard links, then pause.
 4. Management and database-driven reporting, then pause. Use human scores only in the Impact vs. Technical Feasibility matrix.
@@ -36,7 +36,8 @@ Only a non-author manager may save a scorecard or move an idea. Keep all human d
 - Use the existing Python 3.13 .venv, FastAPI, Pydantic and sqlite3. Keep SQL migrations ordered and additive. Enable foreign keys per connection. Use parameterized SQL, atomic writes and explicit public response schemas. Compute all metrics from actual records.
 - The Vite proxy uses relative /api requests to a loopback-only server. Check the allowlisted demo persona server-side. Reset role-specific state when switching. The switcher is a local demonstration device, never enterprise authentication.
 - Keep all data fictional and visibly labeled. Never print, copy into client code, commit or overwrite .env, keys, private settings, databases or local snapshots. Never log sensitive content. Tests use disposable databases. Never reset a user's working database.
-- Keep a stable submission token for retries of the same form. Save one idea, its initial Submitted event and a pending indexing marker in one transaction. Do not create vectors or call providers in Phase 4. Later, use separate local Ollama embeddings and backend-only Groq inference. AI cannot score or transition ideas. Preserve core workflows when providers fail.
+- Keep a stable submission token for retries of the same form. Save one idea, its initial Submitted event and a pending indexing marker in one transaction. Queue local indexing after commit. AI cannot score or transition ideas. Preserve core workflows when providers fail. Groq is deferred.
+- Use the pinned loopback Nomic model, the four public text fields and compatible normalized vectors only. Never store draft checks or expose vectors. Exclude archived proposals from recommendations, label partial coverage and keyword fallback, and keep similarity suggestions optional. Run the live retrieval evaluation on an isolated seed after any change to preprocessing, model or ranking. See docs/phase-5-verification.md.
 - Build before running browser tests. Use the isolated preview helper for browser writes and rehearsals. Never point the write suite at the normal development server. Preserve screenshots from previous reviews.
 
 ## Presentation and verification
