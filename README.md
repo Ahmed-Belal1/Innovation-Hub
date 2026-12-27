@@ -1,34 +1,56 @@
 # Innovation Hub
 
-Local Iskraemeco interview prototype. **All people, records, discussions, decisions and outcomes are fictional.** Both personas can discover ideas, submit proposals, participate in challenges, upvote and comment. Omar can open **Manage Innovation** for portfolio analytics, the review queue, human scorecards and prioritization. Both personas have local semantic tools and optional category suggestions. Omar can also generate proposal analyses and portfolio insights. [Phase 6 verification](docs/phase-6-verification.md)
+Innovation Hub is a local prototype for the Business Innovation Solutions team at Iskraemeco. Employees submit ideas and discuss them with colleagues. Innovation Managers review proposals, compare human evaluations and track pilots through implementation. All demo records and personas are fictional.
+
+## First-time setup on Windows
+
+Install Python 3.13 and Node.js 22.12+ with npm. Open PowerShell in the cloned repository. The first install requires internet access. Start each command block below from the repository root unless indicated otherwise.
+
+```powershell
+if (-not (Test-Path -LiteralPath '.\.venv\Scripts\python.exe')) { py -3.13 -m venv .venv }
+& .\.venv\Scripts\python.exe -m pip install -r backend/requirements.lock
+& .\.venv\Scripts\python.exe -m pip check
+Set-Location -LiteralPath '.\frontend'
+npm.cmd ci --ignore-scripts --no-fund --no-audit
+Set-Location ..
+```
+
+Python direct dependencies are in [requirements.txt](backend/requirements.txt) and the complete tested environment is pinned in [requirements.lock](backend/requirements.lock). [package.json](frontend/package.json) pins frontend packages, with the resolved tree in [package-lock.json](frontend/package-lock.json). The browser suite uses an existing Chrome installation, or set `$env:HUB_BROWSER = 'msedge'` for Edge. No browser binaries are bundled.
 
 ## Try the workflows without changing the baseline
 
-Use the [management walkthrough and screenshots](docs/phase-4-verification.md) or the [contribution walkthrough](docs/phase-3-verification.md#manual-walkthrough). The following commands start a separate copy with a temporary database. Both development servers can stay running.
+Start a temporary database and a local copy of the app in one terminal. The first launch seeds 24 fictional ideas. You can try the full human workflow offline after setup. See [local semantic features](#local-semantic-features) and [Groq assistance](#groq-assistance) to enable the optional AI actions.
 
 ```powershell
-Set-Location -LiteralPath 'F:\Innovation hub - Iskraemeco\frontend'
+Set-Location -LiteralPath '.\frontend'
 npm.cmd run build
 npm.cmd run rehearse
 ```
 
 Open the **address printed by the rehearsal**, normally [127.0.0.1:4180](http://127.0.0.1:4180/). Writes survive browser refreshes within this session. Press Enter in its terminal to close the rehearsal and discard its data. Run `npm.cmd run rehearse` again for a fresh seed. Use the regular servers below for changes you want to keep.
 
-## Start on this Windows machine
+### Walk through the demo
 
-Use two PowerShell terminals. The existing virtual environment and frontend dependencies are ready. Start the installed Ollama desktop app for live semantic queries and indexing. Live generative AI actions use the backend Groq key and an internet connection. Core workflows run offline. If the local servers are already running, use the link below directly.
+1. As **Salma Hassan**, open **Challenges**, select **Catch packing errors before dispatch** and choose **Submit Idea**.
+2. Propose rescanning replacement carton labels after meter rework. Describe how a carton can receive the wrong label and how a rescan would catch it. Optionally try **Suggest Category** and **Check for Similar Ideas**. The existing pilot covers first packing.
+3. Submit the proposal, switch to **Omar Nabil** and open **Review queue** under **Manage Innovation**. Select the new proposal and choose **Start Review**.
+4. Enter all four human scores, priority and rationale. Save the evaluation, then choose **Shortlist** and record a reason. Open **Prioritization** to see the proposal on the matrix.
+5. Return to **Overview** to check the updated counts and explore **AI Insights** if Groq is configured.
+
+## Start the app with persistent storage
+
+Open two PowerShell terminals in the repository root after completing setup. Start the Ollama desktop app for live semantic queries and indexing. Live generative AI actions use the backend Groq key and an internet connection. Core workflows run offline. If the local servers are already running, use the link below directly.
 
 **Terminal 1 — backend**
 
 ```powershell
-Set-Location -LiteralPath 'F:\Innovation hub - Iskraemeco'
 & .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
 **Terminal 2 — frontend**
 
 ```powershell
-Set-Location -LiteralPath 'F:\Innovation hub - Iskraemeco\frontend'
+Set-Location -LiteralPath '.\frontend'
 npm.cmd run dev
 ```
 
@@ -38,6 +60,12 @@ Open [Innovation Hub](http://127.0.0.1:5173/). [API health](http://127.0.0.1:800
 
 ### Local semantic features
 
+Start [Ollama](https://ollama.com/download) and run the following once if the model is missing. The app uses local embeddings for semantic search, draft comparisons and related ideas.
+
+```powershell
+ollama pull nomic-embed-text
+```
+
 The backend indexes pending, failed, missing or incompatible rows in the background on startup and queues each new idea after saving. Both personas can retry from the UI. For a manual catch-up, use the same `HUB_DATABASE` setting as the backend and wait for any current backfill to finish. Run these commands from the repository root.
 
 ```powershell
@@ -46,32 +74,19 @@ Invoke-RestMethod http://127.0.0.1:11434/api/version
 & .\.venv\Scripts\python.exe -m backend.app.embeddings
 ```
 
-The command initializes a missing demo database and updates only the derived index on an initialized database. A repeat with unchanged records skips all provider requests. For a cold model, try **Semantic Search** before the interview. If the app labels a keyword fallback, allow the model to load, then select **Retry**. Use the rehearsal server for practice submissions.
+The command initializes a missing demo database and updates only the derived index on an initialized database. A repeat with unchanged records skips all provider requests. To warm up the model, run a **Semantic Search** before the demo. If the app labels a keyword fallback, allow the model to load, then select **Retry**. Use the rehearsal server for practice submissions.
 
 Defaults in `.env.example` match this installation. Ollama reads optional process variables `OLLAMA_BASE_URL` (HTTP loopback only), `OLLAMA_EMBED_MODEL` and `OLLAMA_EMBED_DIGEST`. The model revision is pinned. Verify the installed tag, dimensions and evaluation before adopting a different digest. Changing the configured revision requires a restart and reindex.
 
 ### Groq assistance
+
+For live AI suggestions, copy [the configuration template](.env.example) to `.env` in the repository root if you need a new configuration. Enter your own Groq key in that private file. Keep the key on the backend. Generation runs only on explicit request and sends fictional text to Groq.
 
 The backend reads `GROQ_API_KEY`, `GROQ_MODEL` and optional `GROQ_STRUCTURED_MODE` from its process environment or private root `.env`. The tested default is `openai/gpt-oss-120b` in strict mode. The other supported model is `openai/gpt-oss-20b`. Restart the API after changing these settings. Use only approved fictional proposal text.
 
 - On **Submit Idea**, use **Suggest Category** next to the category selector. Apply the result explicitly to use it.
 - On a manager review, open **AI-assisted analysis**. Generate an analysis, or open the saved one and regenerate as needed. The author excerpts, inferred risks, dependencies and questions occupy separate sections.
 - On the manager overview, **AI Insights** shows saved findings, the analyzed scope, evidence links and generation details. Generate or refresh on demand. A changed scope or model marks a saved result stale.
-
-### Restore dependencies only if needed
-
-Run from the repository root on a fresh checkout. Create the virtual environment only if it is missing. Use a clean frontend directory for `npm ci`, which replaces its local dependencies. Never overwrite an existing private configuration.
-
-```powershell
-Set-Location -LiteralPath 'F:\Innovation hub - Iskraemeco'
-if (-not (Test-Path -LiteralPath '.\.venv\Scripts\python.exe')) { py -3.13 -m venv .venv }
-& .\.venv\Scripts\python.exe -m pip install -r backend/requirements.lock
-& .\.venv\Scripts\python.exe -m pip check
-Set-Location -LiteralPath '.\frontend'
-npm.cmd ci --ignore-scripts --no-fund --no-audit
-```
-
-Python direct dependencies are in [requirements.txt](backend/requirements.txt) and the complete tested environment is pinned in [requirements.lock](backend/requirements.lock). [package.json](frontend/package.json) pins frontend packages, with the resolved tree in [package-lock.json](frontend/package-lock.json). The browser suite uses an existing Chrome installation, or set `$env:HUB_BROWSER = 'msedge'` for Edge. No browser binaries are bundled.
 
 ### Initialize, seed and verify SQLite
 
@@ -93,7 +108,6 @@ On startup the backend creates `data/innovation.sqlite3`, applies pending SQL mi
 Stop the backend you started. Keep the normal database intact. In its terminal, run the following from the repository root. Each reset creates a fresh named rehearsal file. Old copies stay under the ignored `data/` directory. No deletion or overwrite is required.
 
 ```powershell
-Set-Location -LiteralPath 'F:\Innovation hub - Iskraemeco'
 $demoName = 'rehearsal-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '.sqlite3'
 if (Test-Path -LiteralPath (Join-Path 'data' $demoName)) { throw 'Choose a fresh rehearsal name' }
 $env:HUB_DATABASE = $demoName
@@ -148,16 +162,6 @@ frontend/
   tests/                       isolated Vite preview, rehearsal and Chrome tests
   vite.config.ts, tsconfig.json
   package.json, package-lock.json
-docs/
-  phase-1-plan.md              approved plan with all five amendments
-  phase-2-verification.md      previous foundation review
-  phase-3-verification.md      contribution walkthrough, results and limitations
-  phase-4-verification.md      manager rehearsal, results and screenshots
-  phase-5-verification.md      local embedding measurements and evaluation
-  phase-6-verification.md      model comparison, live rehearsal and limitations
-  screenshots/phase-6/         AI assistance captures
-  screenshots/phase-5/         semantic workflows and keyword fallback
-  screenshots/phase-4/         desktop and mobile Chrome captures
 ```
 
 ## Local API
@@ -196,7 +200,7 @@ Search with `q` (up to 200 characters). Default `mode=keyword` requires every te
 
 Submit `title` (5–120 characters), `problem` (10–1,000), `solution` (10–1,500), `benefits` (10–800), `department_id`, `category_id`, optional `challenge_id` and a stable `submission_token` (1–128). An atomic save returns 201. The same author retrying the same normalized content and token receives the original record with 200. Reusing the token for different content returns 409. Each new form generates a fresh token.
 
-All `/api/management` operations require the manager persona. Queue parameters are `q`, `status`, `category_id`, `department_id`, `priority` (High, Normal, Low or `unscored`) and `sort` (queue, stage, score, priority, author or newest). Both writes require `expected_version` from the latest review. A stale version returns 409. Successful writes return the refreshed review. See the [management rules](docs/phase-4-verification.md#decision-rules).
+All `/api/management` operations require the manager persona. Queue parameters are `q`, `status`, `category_id`, `department_id`, `priority` (High, Normal, Low or `unscored`) and `sort` (queue, stage, score, priority, author or newest). Both writes require `expected_version` from the latest review. A stale version returns 409. Successful writes return the refreshed review. Shortlisting requires a completed evaluation and reason. A pilot requires an owner, objective and review date. Implementation requires an outcome and archiving requires a reason.
 
 | Browser route | Current behavior |
 |---|---|
@@ -208,7 +212,7 @@ All `/api/management` operations require the manager persona. Queue parameters a
 | `/manage?tab=queue`, `/manage?tab=matrix` | Review queue and prioritization |
 | `/manage/:id` | Restricted proposal review, evaluation and separate stage decisions |
 
-Innovation Managers inherit Employee permissions. See the [authorization matrix](docs/phase-1-plan.md#identities-and-permissions) for shared actions and management safeguards. Public records exclude private evaluations and decision notes for both roles.
+Innovation Managers inherit Employee permissions. Only managers can read private reviews and portfolio insights. Managers cannot evaluate or advance their own ideas. Public records exclude private evaluations and decision notes for both roles.
 
 Unknown and unauthorized browser paths return to the overview. Dashboard totals refresh on return. Health is checked on load, when the tab becomes visible and every 30 seconds while visible. Refresh to see changes made in another browser tab.
 
@@ -217,7 +221,6 @@ Unknown and unauthorized browser paths return to the overview. Dashboard totals 
 Tests use temporary databases and do not need the development servers. Build before running browser tests. The retrieval evaluation and `test:semantic` use the installed local model. The opt-in `test:ai` suite also uses the Groq key for three requests and refreshes `docs/screenshots/phase-6/`. Other browser captures go to the ignored `frontend/test-results/` directory.
 
 ```powershell
-Set-Location -LiteralPath 'F:\Innovation hub - Iskraemeco'
 & .\.venv\Scripts\python.exe -m unittest discover -s backend/tests -v
 & .\.venv\Scripts\python.exe -m backend.tests.evaluate_retrieval
 Set-Location -LiteralPath '.\frontend'
@@ -227,4 +230,4 @@ npm.cmd run test:semantic
 npm.cmd run test:ai
 ```
 
-The build runs `tsc --noEmit` before Vite. See [verification and current limits](docs/phase-6-verification.md). Stop for explicit approval before Phase 7.
+The build runs `tsc --noEmit` before Vite.
