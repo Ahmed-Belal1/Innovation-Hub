@@ -18,6 +18,47 @@ credentials*.json
 *.keystore
 !/.env.example
 
+# Local authentication, tokens and private settings
+.netrc
+_netrc
+.pypirc
+.git-credentials
+.htpasswd
+.ssh/
+.aws/
+.azure/
+.gnupg/
+.codex/
+.agents/
+.npm/
+.dev.vars
+.dev.vars.*
+.envrc.*
+.env_*
+*.jks
+*.ppk
+*.p8
+id_rsa*
+id_ed25519*
+id_ecdsa*
+id_dsa*
+credentials/
+*.private.*
+*.token
+token.json
+tokens.json
+*credentials*.json
+*service-account*.json
+serviceAccount*.json
+client_secret*
+auth.json
+.auth/
+storageState*.json
+storage-state*.json
+cookies*.json
+cookies.txt
+*.har
+
 # Project Python environment
 .venv/
 __pycache__/
@@ -47,6 +88,19 @@ htmlcov/
 *~
 /tmp/
 /temp/
+/tmp????????/
+/Microsoft/
+*.sqlite3.*
+*.sqlite.*
+*.db.*
+*.dump
+*.sql.gz
+*.backup
+*.orig
+*.rej
+*.zip
+*.7z
+*.tar.gz
 
 # Frontend output and local test runs
 node_modules/
@@ -57,11 +111,23 @@ build/
 coverage/
 test-results/
 playwright-report/
+blob-report/
+.eslintcache
+.parcel-cache/
+*.log.*
+*.dmp
 
 # Local editors and OS metadata
 .idea/
 .vscode/
 Thumbs.db
 Desktop.ini
+*.suo
+*.user
+*.code-workspace
+*.iml
+.vs/
+.history/
 .DS_Store
 /Microsoft/Windows/PowerShell/ModuleAnalysisCache*
+docs/
