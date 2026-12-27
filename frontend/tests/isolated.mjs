@@ -4,9 +4,10 @@ import { resolve } from 'node:path'
 import { preview } from 'vite'
 
 // No fallback to the real server. All writes go to the child process's temporary SQLite file.
-export async function isolatedPreview({live = false} = {}) {
+export async function isolatedPreview({live = false, groq = false} = {}) {
   const args = ['-B','-m','backend.tests.browser_api']
   if (live) args.push('--live')
+  if (groq) args.push('--groq')
   const child = spawn(resolve('../.venv/Scripts/python.exe'), args, {
     cwd: resolve('..'), windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'],
   })

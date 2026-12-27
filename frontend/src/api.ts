@@ -37,10 +37,11 @@ export class RequestError extends Error {
   constructor(message: string, public fields: Record<string, string> = {}, public status?: number) { super(message) }
 }
 
-export async function request<T>(key: Key, path: string, method = 'GET', payload?: unknown, signal?: AbortSignal): Promise<T> {
+export async function request<T>(key: Key, path: string, method = 'GET', payload?: unknown, signal?: AbortSignal,
+                                 timeoutMs = 10_000): Promise<T> {
   const response = await fetch('/api/' + path, {
     method, cache: 'no-store',
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
     headers: { 'X-Demo-Persona': key, ...(payload ? { 'Content-Type': 'application/json' } : {}) },
     body: payload ? JSON.stringify(payload) : undefined,
   })

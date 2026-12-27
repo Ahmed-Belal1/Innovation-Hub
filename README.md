@@ -1,6 +1,6 @@
 # Innovation Hub
 
-Local Iskraemeco interview prototype. **All people, records, discussions, decisions and outcomes are fictional.** Both personas can discover ideas, submit proposals, participate in challenges, upvote and comment. Omar can also open **Manage Innovation** for portfolio analytics, the review queue, human scorecards and prioritization. Both personas have [local semantic search, draft comparison and Related Ideas](docs/phase-5-verification.md). Groq remains deferred.
+Local Iskraemeco interview prototype. **All people, records, discussions, decisions and outcomes are fictional.** Both personas can discover ideas, submit proposals, participate in challenges, upvote and comment. Omar can open **Manage Innovation** for portfolio analytics, the review queue, human scorecards and prioritization. Both personas have local semantic tools and optional category suggestions. Omar can also generate proposal analyses and portfolio insights. [Phase 6 verification](docs/phase-6-verification.md)
 
 ## Try the workflows without changing the baseline
 
@@ -16,7 +16,7 @@ Open the **address printed by the rehearsal**, normally [127.0.0.1:4180](http://
 
 ## Start on this Windows machine
 
-Use two PowerShell terminals. The existing virtual environment and frontend dependencies are ready. Start the installed Ollama desktop app for live semantic queries and indexing. Core workflows still work offline. No API key or internet connection is needed. If the local servers are already running, use the link below directly.
+Use two PowerShell terminals. The existing virtual environment and frontend dependencies are ready. Start the installed Ollama desktop app for live semantic queries and indexing. Live generative AI actions use the backend Groq key and an internet connection. Core workflows run offline. If the local servers are already running, use the link below directly.
 
 **Terminal 1 — backend**
 
@@ -48,7 +48,15 @@ Invoke-RestMethod http://127.0.0.1:11434/api/version
 
 The command initializes a missing demo database and updates only the derived index on an initialized database. A repeat with unchanged records skips all provider requests. For a cold model, try **Semantic Search** before the interview. If the app labels a keyword fallback, allow the model to load, then select **Retry**. Use the rehearsal server for practice submissions.
 
-Defaults in `.env.example` match this installation. The backend reads optional process variables `OLLAMA_BASE_URL` (HTTP loopback only), `OLLAMA_EMBED_MODEL` and `OLLAMA_EMBED_DIGEST`. The model revision is pinned. Verify the installed tag, dimensions and evaluation before adopting a different digest. Changing the configured revision requires a restart and reindex. No private environment file is loaded.
+Defaults in `.env.example` match this installation. Ollama reads optional process variables `OLLAMA_BASE_URL` (HTTP loopback only), `OLLAMA_EMBED_MODEL` and `OLLAMA_EMBED_DIGEST`. The model revision is pinned. Verify the installed tag, dimensions and evaluation before adopting a different digest. Changing the configured revision requires a restart and reindex.
+
+### Groq assistance
+
+The backend reads `GROQ_API_KEY`, `GROQ_MODEL` and optional `GROQ_STRUCTURED_MODE` from its process environment or private root `.env`. The tested default is `openai/gpt-oss-120b` in strict mode. The other supported model is `openai/gpt-oss-20b`. Restart the API after changing these settings. Use only approved fictional proposal text.
+
+- On **Submit Idea**, use **Suggest Category** next to the category selector. Apply the result explicitly to use it.
+- On a manager review, open **AI-assisted analysis**. Generate an analysis, or open the saved one and regenerate as needed. The author excerpts, inferred risks, dependencies and questions occupy separate sections.
+- On the manager overview, **AI Insights** shows saved findings, the analyzed scope, evidence links and generation details. Generate or refresh on demand. A changed scope or model marks a saved result stale.
 
 ### Restore dependencies only if needed
 
@@ -112,6 +120,9 @@ backend/
   app/ideas.py                 search, details, challenge counts and writes
   app/embeddings.py            loopback provider, vector validation, background indexing and CLI
   app/retrieval.py             filtered cosine ranking, coverage and recommendations
+  app/ai_contracts.py          output schemas and evidence validation
+  app/groq_ai.py               backend Groq client and versioned prompts
+  app/ai_routes.py             shared categorization, manager analysis and portfolio cache
   app/management.py            manager authorization, analytics, review queue and versioned decisions
   migrations/001_foundation.sql, 002_other_category.sql
   tests/                       isolated API tests, browser API and labeled retrieval evaluation
@@ -130,6 +141,7 @@ frontend/
   src/IdeaDetail.tsx           public proposal, history and collaboration
   src/Submit.tsx               structured submission and retry handling
   src/Suggestions.tsx          on-demand draft check, related ideas and recovery
+  src/AI.tsx, ai.css            category assistance, idea analysis and portfolio insights
   src/Challenges.tsx           directory and individual challenges
   src/Illustration.tsx         original vector challenge diagrams
   src/styles.css, contribution.css  tokens, shell and responsive page styles
@@ -142,6 +154,8 @@ docs/
   phase-3-verification.md      contribution walkthrough, results and limitations
   phase-4-verification.md      manager rehearsal, results and screenshots
   phase-5-verification.md      local embedding measurements and evaluation
+  phase-6-verification.md      model comparison, live rehearsal and limitations
+  screenshots/phase-6/         AI assistance captures
   screenshots/phase-5/         semantic workflows and keyword fallback
   screenshots/phase-4/         desktop and mobile Chrome captures
 ```
@@ -163,13 +177,20 @@ docs/
 | `POST /api/ideas/similar` | Required title and optional problem, solution and benefits. Up to three public matches. No draft storage |
 | `GET /api/ideas/{id}/related` | Up to three other public ideas using the saved vector, state and coverage |
 | `POST /api/ideas/index/retry` | Queue background catch-up for both personas. Empty body, 202 accepted |
+| `POST /api/ai/category` | Draft category suggestion for both personas. Returns suggested ID or abstention and reason |
+| `GET /api/management/ideas/{id}/analysis` | Manager-only saved proposal analysis |
+| `POST /api/management/ideas/{id}/analysis` | Generate or reuse a matching analysis for managers |
+| `GET /api/management/portfolio-insights` | Manager-only saved portfolio insights and evidence |
+| `POST /api/management/portfolio-insights` | Generate or reuse a matching portfolio snapshot for managers |
 | `GET /api/ideas/{id}` | Public proposal, challenge, history, votes and plain-text comments |
 | `POST /api/ideas` | Create a Submitted idea and first history entry. Replay an identical request safely |
 | `PUT /api/ideas/{id}/vote` and `DELETE /api/ideas/{id}/vote` | Set or clear the viewer's vote and return the count and viewer state |
 | `POST /api/ideas/{id}/comments` | Save a trimmed plain-text `body` of 1 to 1,000 characters with the active author and time |
 | `GET /api/challenges` and `GET /api/challenges/{id}` | Challenge briefs, categories, open or closed state and current submission counts |
 
-The app sends `X-Demo-Persona` with `employee` or `manager`. Shared reads default to Employee. Writes require an explicit persona. Unknown personas, self-votes on active ideas and unauthorized manager requests return 403. Unknown resources return 404. Read-only ideas and closed challenge links return 409 on prohibited writes. Invalid fields, including supplied author or voter IDs, return 422. The root `.env` is unused and Vite environment file loading is disabled.
+The app sends `X-Demo-Persona` with `employee` or `manager`. Shared reads default to Employee. Writes require an explicit persona. Unknown personas, self-votes on active ideas and unauthorized manager requests return 403. Unknown resources return 404. Read-only ideas and closed challenge links return 409 on prohibited writes. Invalid fields, including supplied author or voter IDs, return 422. Vite environment file loading is disabled.
+
+AI actions require `fictional: true`. Category suggestion also takes `title`, `problem`, `solution` and `benefits`. Manager generation accepts `refresh: true` for explicit regeneration. GET reads only saved data. Portfolio generation samples at most 30 recent active ideas and displays measured counts and links. The app preserves the latest valid result if a refresh fails.
 
 Search with `q` (up to 200 characters). Default `mode=keyword` requires every term in the four public fields, ignoring case. Use `sort=newest`, `oldest` or `most_upvoted`. With `mode=semantic` and nonempty text, results are ranked by cosine similarity. Unavailable embeddings yield labeled keyword results with the same filters. Both modes accept `category_id`, `department_id`, `status`, `challenge_id`, `mine=true`, one-based `page` and `limit` of 1 to 50. The API defaults to 20 results and the cards use eight. Explore includes archived records. Recommendations exclude them.
 
@@ -193,7 +214,7 @@ Unknown and unauthorized browser paths return to the overview. Dashboard totals 
 
 ## Test and build
 
-Tests use temporary databases and do not need the development servers. Build before running browser tests. The retrieval evaluation and `test:semantic` require the installed local model. Only the semantic suite refreshes `docs/screenshots/phase-5/`. Regression captures go to the ignored `frontend/test-results/` directory.
+Tests use temporary databases and do not need the development servers. Build before running browser tests. The retrieval evaluation and `test:semantic` use the installed local model. The opt-in `test:ai` suite also uses the Groq key for three requests and refreshes `docs/screenshots/phase-6/`. Other browser captures go to the ignored `frontend/test-results/` directory.
 
 ```powershell
 Set-Location -LiteralPath 'F:\Innovation hub - Iskraemeco'
@@ -203,6 +224,7 @@ Set-Location -LiteralPath '.\frontend'
 npm.cmd run build
 npm.cmd test
 npm.cmd run test:semantic
+npm.cmd run test:ai
 ```
 
-The build runs `tsc --noEmit` before Vite. See [verification results and current limitations](docs/phase-5-verification.md). Stop for explicit approval before Phase 6.
+The build runs `tsc --noEmit` before Vite. See [verification and current limits](docs/phase-6-verification.md). Stop for explicit approval before Phase 7.

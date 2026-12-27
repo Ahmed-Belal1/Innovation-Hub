@@ -80,8 +80,7 @@ def verify(db: sqlite3.Connection) -> dict:
     expected = dict(ideas=24, departments=6, categories=len(CATEGORIES), users=13, challenges=3, contributors=12,
                     evaluations=12, votes=sum(i.votes for i in IDEAS),
                     comments=sum(len(i.comments) for i in IDEAS), status_history=63,
-                    stages=dict(zip(STAGES, (6, 6, 4, 3, 3, 2))), challenge_links={1: 3, 2: 3, 3: 3},
-                    ai_results=0)
+                    stages=dict(zip(STAGES, (6, 6, 4, 3, 3, 2))), challenge_links={1: 3, 2: 3, 3: 3})
     # The derived index fills asynchronously and is verified separately.
     if any(counts[key] != value for key, value in expected.items()):
         raise ValueError(f"Different from the clean fictional baseline: {counts}")

@@ -7,7 +7,7 @@ import { isolatedPreview } from './isolated.mjs'
 
 const laptop = { width: 1366, height: 768 }
 const mobile = { width: 390, height: 844 }
-const shots = '../docs/screenshots/phase-5'
+const shots = 'test-results/phase-5'
 const packing = 'Match meter serials to cartons at first packing'
 const text = {
   title: 'Recheck replacement carton labels after meter rework',

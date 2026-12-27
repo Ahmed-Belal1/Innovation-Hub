@@ -1,0 +1,30 @@
+.ai-panel { padding: 20px; min-width: 0; }
+.ai-heading { flex-wrap: wrap; gap: 8px 14px; }
+.ai-heading h2 { display: flex; gap: 8px; align-items: center; }
+.ai-heading h2 svg { color: var(--color-accent); }
+.ai-action { min-height: 34px; white-space: normal; text-align: center; padding-block: 5px; }
+.ai-disclosure { margin-top: 7px; line-height: 1.5; }
+.ai-stamp { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--color-muted); font-size: 12px; }
+.ai-stamp span:first-child { color: var(--color-accent); font-weight: 600; }
+.ai-result { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--color-line); overflow-wrap: anywhere; }
+.ai-summary { margin-top: 12px; color: var(--color-ink); font-size: 14px; line-height: 1.55; }
+.ai-findings, .ai-insights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.ai-finding { background: #faf9f8; border: 1px solid var(--color-line); border-radius: 8px; padding: 11px 13px; line-height: 1.5; font-size: 13px; }
+.ai-finding h3 { font-size: 14px; margin-bottom: 6px; }
+.ai-finding ul:not(.ai-evidence) { list-style: disc; padding-left: 16px; }
+.ai-finding li + li { margin-top: 6px; }
+.ai-finding small { display: block; margin-top: 4px; color: var(--color-muted); }
+.ai-kind { font-size: 11px; color: var(--color-accent); font-weight: 650; margin-bottom: 4px; }
+.ai-question { margin-top: 6px; font-weight: 600; }
+.ai-evidence { border-top: 1px solid var(--color-line); padding-top: 7px; margin-top: 9px; }
+.ai-evidence .text-link { line-height: 1.4; text-decoration: underline; text-underline-offset: 2px; }
+.category-ai .row-end { flex-wrap: wrap; }
+.category-ai .row-end button:not(:disabled):hover { text-decoration: underline; }
+.category-ai > p { margin-top: 4px; font-size: 12px; }
+.category-answer { padding: 9px 11px; margin-top: 8px; border-radius: 8px; background: var(--color-canvas); overflow-wrap: anywhere; font-size: 13px; }
+.category-answer p { margin: 2px 0 5px; color: var(--color-muted); }
+.category-answer .text-link { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 680px) {
+  .ai-findings, .ai-insights { grid-template-columns: 1fr; }
+  .ai-panel { padding: 14px; }
+}

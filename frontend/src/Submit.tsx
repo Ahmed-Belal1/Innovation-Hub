@@ -4,6 +4,7 @@ import { ArrowRight, Layers, SquarePen } from 'lucide-react'
 import { explain, request, RequestError, type Brief, type Detail, type Workspace } from './api'
 import { Choice, Pending, useDraft, useResource } from './shared'
 import { Similar } from './Suggestions'
+import { CategoryHelp } from './AI'
 
 const fields = [
   ['title', 'Idea title', 5, 120, 'Give your idea a short, descriptive title'],
@@ -123,10 +124,14 @@ function Editor({ data, challenges }: { data: Workspace; challenges: Brief[] }) 
               value={values.department_id} invalid={!!errors.department_id} change={v => change('department_id',v)}/>
             {hint('department_id')}
           </div>
-          <div className="field"><label htmlFor="category_id">Category</label>
-            <Choice id="category_id" label="Category" options={data.categories} prompt="Select category"
-              value={values.category_id} invalid={!!errors.category_id} change={v => change('category_id',v)}/>
-            {hint('category_id')}
+          <div className="field">
+            <CategoryHelp key={JSON.stringify(draft)} persona={data.active.key} draft={draft}
+              categories={data.categories} selected={values.category_id}
+              saving={saving} apply={value => change('category_id', value)}>
+              <Choice id="category_id" label="Category" options={data.categories} prompt="Select category"
+                value={values.category_id} invalid={!!errors.category_id} change={v => change('category_id',v)}/>
+              {hint('category_id')}
+            </CategoryHelp>
           </div>
           <div className="field"><label htmlFor="challenge_id">Challenge <span>(optional)</span></label>
             <Choice id="challenge_id" label="Challenge" prompt="No challenge"

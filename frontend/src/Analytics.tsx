@@ -3,6 +3,7 @@ import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts'
 import { ArrowRight, CheckCircle2, ChevronRight, ClipboardCheck, FlaskConical, Lightbulb, UsersRound, ListChecks } from 'lucide-react'
 import type { Key } from './api'
 import { date, Pending, useResource } from './shared'
+import { PortfolioAI } from './AI'
 import { queueUrl, type Distribution, type Portfolio } from './managementTypes'
 
 const stageColors: Record<string,string> = {
@@ -72,11 +73,11 @@ export function Analytics({ persona }: {persona:Key}) {
         </Link>
       </div>
     </section>
+    <PortfolioAI persona={persona}/>
     <div className="breakdowns">
       <Breakdown title="Ideas by category" items={data.categories} field="category_id" color="#b72943"/>
       <Breakdown title="Ideas by department" items={data.departments} field="department_id" color="#627b98"/>
     </div>
-    {/* A future portfolio analysis panel can follow the measured distributions. */}
     <section className="panel activity">
       <div className="row-end"><h2>Recent activity</h2>
         <Link className="text-link" to="/manage?tab=matrix">{data.evaluated} evaluations <ArrowRight size={15}/></Link></div>

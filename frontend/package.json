@@ -1,13 +1,14 @@
 {
   "name": "innovation-hub",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "rehearse": "node tests/rehearse.mjs",
     "test:semantic": "node --test tests/semantic.test.mjs",
+    "test:ai": "node --test tests/ai.test.mjs",
     "test": "node --test --test-concurrency=1 tests/shell.test.mjs tests/management.test.mjs"
   },
   "dependencies": {

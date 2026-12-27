@@ -10,9 +10,11 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from .config import STAGES, database_path
+from .ai_routes import ai_routes
 from .contributions import contribution_routes
 from .db import connect, initialize
 from .embeddings import Index, Ollama
+from .groq_ai import AIError, Groq
 from .management import management_routes
 
 
@@ -61,7 +63,7 @@ class Preview(BaseModel):
     challenges: list[ChallengePreview]
 
 
-def create_app(path: Path, *, indexing=True, client=None) -> FastAPI:
+def create_app(path: Path, *, indexing=True, client=None, groq=None) -> FastAPI:
     index = Index(path, client or Ollama())
 
     @asynccontextmanager
@@ -74,10 +76,16 @@ def create_app(path: Path, *, indexing=True, client=None) -> FastAPI:
         finally:
             index.pool.shutdown(wait=False, cancel_futures=True)
 
-    api = FastAPI(title="Innovation Hub", version="0.5.0", lifespan=lifespan,
+    api = FastAPI(title="Innovation Hub", version="0.6.0", lifespan=lifespan,
                   docs_url=None, redoc_url=None)
     api.include_router(contribution_routes(path, index, indexing))
     api.include_router(management_routes(path))
+    api.include_router(ai_routes(path, groq if groq is not None else Groq()))
+
+    @api.exception_handler(AIError)
+    async def ai_unavailable(request, exc):
+        headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
+        return JSONResponse({"code": "ai_unavailable", "message": str(exc)}, status_code=exc.status, headers=headers)
 
     @api.exception_handler(RequestValidationError)
     async def invalid(request, exc):

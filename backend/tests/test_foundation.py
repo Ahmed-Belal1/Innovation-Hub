@@ -14,15 +14,17 @@ import uvicorn
 
 from backend.app.config import STAGES
 from backend.app.db import connect, initialize
+from backend.app.groq_ai import Groq
 from backend.app.main import create_app
 from backend.app.seed import verify
 
 
 @contextmanager
-def server(path, *, indexing=False, client=None):
+def server(path, *, indexing=False, client=None, groq=None):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
-        api = uvicorn.Server(uvicorn.Config(create_app(path, indexing=indexing, client=client),
+        api = uvicorn.Server(uvicorn.Config(create_app(path, indexing=indexing, client=client,
+                                                       groq=groq if groq is not None else Groq(enabled=False)),
                                            log_level="error", access_log=False))
         thread = threading.Thread(target=api.run, kwargs={"sockets": [sock]}, daemon=True)
         thread.start()

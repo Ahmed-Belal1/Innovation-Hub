@@ -5,6 +5,7 @@ import { Archive, ArrowRight, ArrowUpRight, Check, Clock3, ClipboardCheck, LockK
 import { explain, request, RequestError, type Key } from './api'
 import { Status, SubjectIcon } from './pages'
 import { amount, Choice, date, initials, Pending, ReturnLink, useDraft, useResource } from './shared'
+import { IdeaAnalysis } from './AI'
 import { priorities, queueUrl, type Criteria, type Review } from './managementTypes'
 
 const rubric = [
@@ -25,30 +26,33 @@ export function IdeaReview({id,persona}:{id:string;persona:Key}) {
   return <div className="management">
     <div className="review-back">
       <ReturnLink to={back}>{back.includes('matrix') ? 'Prioritization' : back==='/manage' ? 'Overview' : 'Review queue'}</ReturnLink>
-      <Link to={'/ideas/'+id} className="text-link">Public view <ArrowUpRight size={16}/></Link>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {resource.data && <a href="#idea-ai" className="text-link">AI-assisted analysis</a>}
+        <Link to={'/ideas/'+id} className="text-link">Public view <ArrowUpRight size={16}/></Link>
+      </div>
     </div>
     {resource.data ? <ReviewDesk initial={resource.data} persona={persona}/> : <Pending {...resource}/>}
   </div>
 }
 
-function Proposal({ review }: {review:Review}) {
+function Proposal({ review, persona }: {review:Review;persona:Key}) {
   const {idea}=review
   return <div className="review-left">
     <article className="panel proposal-body">
       <div className="row-end"><div className="category"><SubjectIcon category={idea.category}/>{idea.category}</div>
         <Status value={idea.status}/></div>
-      <h1>{idea.title}</h1>
+      <h1 id="review-title">{idea.title}</h1>
       <div className="metadata">
         <span><span className="mini-avatar">{initials(idea.author)}</span>{idea.author}</span>
         <span>{idea.department}</span><time>{date(idea.created_at)}</time>
       </div>
-      {idea.challenge && <Link className="text-link review-challenge" to={'/challenges/'+idea.challenge.id}>
+      {idea.challenge && <Link id="review-challenge" className="text-link review-challenge" to={'/challenges/'+idea.challenge.id}>
         {idea.challenge.title}<ArrowUpRight size={15}/></Link>}
-      <section><h2>Problem or opportunity</h2><p>{idea.problem}</p></section>
-      <section><h2>Proposed solution</h2><p>{idea.solution}</p></section>
-      <section><h2>Expected benefits</h2><p>{idea.benefits}</p></section>
+      <section id="review-problem"><h2>Problem or opportunity</h2><p>{idea.problem}</p></section>
+      <section id="review-solution"><h2>Proposed solution</h2><p>{idea.solution}</p></section>
+      <section id="review-benefits"><h2>Expected benefits</h2><p>{idea.benefits}</p></section>
     </article>
-    {/* A future analysis can sit here, separate from the author's claims. */}
+    <IdeaAnalysis persona={persona} id={idea.id}/>
     <section className="panel community">
       <div className="row-end"><h2><MessageSquare size={17}/>Comments ({idea.comment_count})</h2>
         <span className="count"><ThumbsUp size={16}/>{amount(idea.votes,'vote')}</span></div>
@@ -145,7 +149,7 @@ function ReviewDesk({initial,persona}:{initial:Review;persona:Key}) {
   }
 
   return <div className="review-desk">
-    <Proposal review={review}/>
+    <Proposal review={review} persona={persona}/>
     <div className="review-tools">
       <section className="panel workflow" ref={workflow}>
         <div className="row-end"><h2><Workflow size={18}/>Workflow</h2>
